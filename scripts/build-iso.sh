@@ -1,6 +1,6 @@
 ﻿#!/bin/bash
-# OMNIS OS â€” ISO Build Script
-# Runs inside the build VM (antiX live) as root
+# OMNIS OS — ISO Build Script
+# Runs on host (GitHub runner) as root
 # Produces: OMNIS-os-<version>-<date>-amd64.iso
 
 set -euo pipefail
@@ -11,10 +11,12 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-PROJECT_ROOT="/mnt/shared/OMNIS-OS"
+# Get script directory
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$SCRIPT_DIR"
 BUILD_DIR="$PROJECT_ROOT/build"
 RELEASE_DIR="$PROJECT_ROOT/release"
-ASSETS_DIR="$PROJECT_ROOT/assets"
+ASSETS_DIR="$PROJECT_ROOT/../assets"
 
 ANTIX_ISO="$ASSETS_DIR/antiX-23.2_x64-full.iso"
 TIMESTAMP=$(date +%Y%m%d)
