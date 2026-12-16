@@ -232,9 +232,9 @@ ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue
 ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/write_cache}="write back"
 UDEV_EOF
 
-# 7. GRUB
+# 7. GRUB — Bay Trail C-state freeze fix + standard params
 sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' /etc/default/grub
-sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3"/' /etc/default/grub
+sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 intel_idle.max_cstate=1 processor.max_cstate=1"/' /etc/default/grub
 update-grub
 
 # 8. APT optimization
@@ -315,9 +315,14 @@ blacklist hid_logitech_hidpp
 blacklist hid_logitech_dj
 BLACKLIST_EOF
 
-# 14. GRUB config
+# 13b. i915 Bay Trail GPU stability
+cat > /etc/modprobe.d/i915-baytrail.conf << 'I915_EOF'
+options i915 enable_rc6=0 enable_fbc=0 semaphores=1
+I915_EOF
+
+# 14. GRUB config — Bay Trail C-state freeze fix + standard params
 sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' /etc/default/grub
-sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3"/' /etc/default/grub
+sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 intel_idle.max_cstate=1 processor.max_cstate=1"/' /etc/default/grub
 update-grub
 
 # 15. APT optimization
