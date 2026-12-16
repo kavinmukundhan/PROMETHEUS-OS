@@ -33,14 +33,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            virtualbox \
+            qemu-kvm \
+            qemu-utils \
             xorriso \
             squashfs-tools \
-            qemu-utils \
             wget \
             curl \
             rsync \
-            git
+            git \
+            ovmf
+
+      - name: Enable KVM
+        run: |
+          echo 'KVM enabled:'
+          ls -la /dev/kvm
+          kvm-ok || true
 
       - name: Download antiX ISO
         run: |
@@ -49,61 +56,59 @@ jobs:
           wget -q --show-progress -O assets/${{ env.ANTIX_ISO_NAME }} "${{ env.ANTIX_ISO_URL }}"
           echo "Download complete"
 
-      - name: Setup VirtualBox VM
+      - name: Create build disk image
         run: |
-          VM_NAME="OMNIS-build"
-          VBoxManage createvm --name "$VM_NAME" --ostype Debian_64 --register
-          VBoxManage modifyvm "$VM_NAME" --memory 4096 --cpus 2 --vram 128 --firmware bios
-          VBoxManage createhd --filename "$VM_NAME.vdi" --size 30720 --format VDI
-          VBoxManage storagectl "$VM_NAME" --name "SATA" --add sata --controller IntelAHCI
-          VBoxManage storageattach "$VM_NAME" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "$VM_NAME.vdi"
-          VBoxManage storagectl "$VM_NAME" --name "IDE" --add ide
-          VBoxManage storageattach "$VM_NAME" --storagectl "IDE" --port 0 --device 0 --type dvddrive --medium "$(pwd)/assets/antiX-23.2_x64-full.iso"
-          VBoxManage modifyvm "$VM_NAME" --boot1 dvd --boot2 disk --boot3 none --boot4 none
-          VBoxManage modifyvm "$VM_NAME" --nic1 nat --nictype1 virtio
+          qemu-img create -f qcow2 build-disk.qcow2 30G
 
-      - name: Start VM and run build
+      - name: Run build in QEMU VM
         run: |
-          VM_NAME="OMNIS-build"
-          VBoxManage startvm "$VM_NAME" --type headless
-
-          # Wait for VM to boot and SSH to be ready
-          echo "Waiting for VM to boot..."
-          sleep 30
-
-          # Wait for SSH (antiX live uses root/root or demo/demo)
-          for i in {1..60}; do
-            if VBoxManage guestcontrol "$VM_NAME" run --username root --password root --wait-exit --wait-stdout -- /bin/true 2>/dev/null; then
-              echo "VM is ready"
-              break
-            fi
-            sleep 10
-          done
-
-      - name: Run build script in VM
-        run: |
-          VM_NAME="OMNIS-build"
-
-          # Copy build script to VM
-          VBoxManage guestcontrol "$VM_NAME" copyto --username root --password root \
-            --target-directory /root \
-            "$(pwd)/scripts/build-iso.sh"
-
-          # Make executable and run
-          VBoxManage guestcontrol "$VM_NAME" run --username root --password root \
-            --wait-exit --wait-stdout --wait-stderr \
-            -- /bin/bash -c "chmod +x /root/build-iso.sh && /root/build-iso.sh"
-
-      - name: Retrieve ISO from VM
-        run: |
-          VM_NAME="OMNIS-build"
           TIMESTAMP=$(date +%Y%m%d)
           ISO_NAME="OMNIS-os-${{ env.VERSION }}-${TIMESTAMP}-amd64.iso"
 
-          # Copy ISO from VM to host
-          VBoxManage guestcontrol "$VM_NAME" copyfrom --username root --password root \
-            "/mnt/shared/OMNIS-OS/release/OMNIS-os-${{ env.VERSION }}-*-amd64.iso" \
-            "$(pwd)/release/"
+          mkdir -p shared
+          cp scripts/build-iso.sh shared/
+          cp -r apps shared/
+          cp -r branding shared/
+          cp -r desktop shared/
+          cp -r config shared/
+
+          qemu-system-x86_64 \
+            -enable-kvm \
+            -m 4G \
+            -smp 2 \
+            -cpu host \
+            -drive file=build-disk.qcow2,format=qcow2,if=virtio \
+            -cdrom assets/${{ env.ANTIX_ISO_NAME }} \
+            -boot d \
+            -netdev user,id=net0,hostfwd=tcp::2222-:22 \
+            -device virtio-net-pci,netdev=net0 \
+            -vnc :1 \
+            -monitor unix:qemu-monitor.sock,server,nowait \
+            -daemonize \
+            -pidfile qemu.pid
+
+          echo "Waiting for VM to boot..."
+          sleep 45
+
+          for i in {1..30}; do
+            if ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -p 2222 root@localhost "true" 2>/dev/null; then
+              echo "SSH ready"
+              break
+            fi
+            echo "Waiting for SSH... ($i/30)"
+            sleep 10
+          done
+
+          scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P 2222 -r shared/* root@localhost:/mnt/shared/
+
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 root@localhost "
+            chmod +x /mnt/shared/build-iso.sh &&
+            /mnt/shared/build-iso.sh
+          "
+
+          scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P 2222 \
+            root@localhost:/mnt/shared/release/OMNIS-os-*.iso \
+            ./release/
 
       - name: Verify ISO
         run: |
@@ -129,11 +134,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cleanup VM
+      - name: Cleanup
         if: always()
         run: |
-          VM_NAME="OMNIS-build"
-          VBoxManage controlvm "$VM_NAME" poweroff 2>/dev/null || true
-          sleep 2
-          VBoxManage unregistervm "$VM_NAME" --delete 2>/dev/null || true
-          rm -f "$VM_NAME.vdi"
+          if [ -f qemu.pid ]; then
+            kill $(cat qemu.pid) 2>/dev/null || true
+          fi
+          rm -f build-disk.qcow2 qemu-monitor.sock qemu.pid
