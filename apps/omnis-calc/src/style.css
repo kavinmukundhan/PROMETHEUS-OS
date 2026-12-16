@@ -1,0 +1,24 @@
+/* OMNIS Calc - Cyberpunk Theme */
+
+window { background-color: #0D0D0D; color: #E8E8E8; }
+.headerbar { background-color: #1A1A1A; border-bottom: 1px solid #8B0000; }
+.headerbar button.flat { background: transparent; color: #E8E8E8; border: 1px solid #8B0000; border-radius: 4px; padding: 4px 8px; }
+.headerbar button.flat:hover { background: #8B0000; color: #FF2400; }
+
+.mode-switcher { background: #0D0D00; border-radius: 4px; padding: 2px; }
+.mode-switcher button { background: transparent; color: #A0A0A0; border: none; border-radius: 3px; padding: 6px 16px; }
+.mode-switcher button:checked { background: #8B0000; color: #FF2400; }
+
+.calc-display { background: #0D0D0D; color: #FF2400; border: 1px solid #8B0000; border-radius: 4px; padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 24px; text-align: right; }
+
+.calc-button { background: #1A1A1A; color: #E8E8E8; border: 1px solid #333; border-radius: 6px; min-width: 60px; min-height: 50px; font-size: 16px; font-family: 'JetBrains Mono', monospace; }
+.calc-button:hover { background: #8B0000; color: #FF2400; border-color: #FF2400; }
+.calc-button:active { background: #FF2400; color: #0D0D0D; }
+
+.calc-button.operator { background: #0D0000; color: #FF2400; border-color: #8B0000; }
+.calc-button.operator:hover { background: #8B0000; }
+.calc-button.function { background: #1A1A1A; color: #A0A0A0; }
+.calc-button.function:hover { background: #8B0000; color: #FF2400; }
+
+.base-button { min-width: 50px; min-height: 35px; font-size: 12px; }
+.base-button:checked { background: #8B0000; color: #FF2400; }

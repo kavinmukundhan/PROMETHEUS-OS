@@ -1,0 +1,14 @@
+[package]
+name = "omnis-calc"
+version = "1.0.0"
+edition = "2021"
+description = "OMNIS OS - Scientific & Programmer Calculator"
+license = "MIT"
+
+[dependencies]
+gtk4 = { version = "0.8", features = ["v4_10"] }
+glib = { version = "0.19", features = ["v2_78"] }
+gio = { version = "0.19", features = ["v2_78"] }
+adw = { version = "0.6", features = ["v1_4"] }
+num-complex = "0.4"
+num-traits = "0.2"

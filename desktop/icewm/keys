@@ -1,4 +1,4 @@
-# PROMETHEUS OS — IceWM Keyboard Shortcuts
+﻿# OMNIS OS â€” IceWM Keyboard Shortcuts
 
 # ============================================================
 # MODIFIERS
@@ -17,7 +17,7 @@ key "Mod4+Shift+q" icewm-session --logout
 # ============================================================
 # APPLICATION LAUNCHERS
 # ============================================================
-key "Mod4+r" rofi -show drun -theme prometheus
+key "Mod4+r" rofi -show drun -theme OMNIS
 key "Mod4+t" alacritty
 key "Mod4+e" pcmanfm-qt
 key "Mod4+b" firefox-esr

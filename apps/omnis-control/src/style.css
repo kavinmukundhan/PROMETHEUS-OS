@@ -1,0 +1,22 @@
+/* OMNIS Control - Cyberpunk Theme */
+
+window { background-color: #0D0D0D; color: #E8E8E8; }
+.headerbar { background-color: #1A1A1A; border-bottom: 1px solid #8B0000; }
+
+.control-section { background: #1A1A1A; border: 1px solid #333; border-radius: 8px; padding: 16px; }
+.section-title { font-weight: bold; font-size: 13px; color: #FF2400; text-transform: uppercase; letter-spacing: 1px; }
+
+.control-row { background: #0D0D0D; border-radius: 4px; padding: 12px; }
+.control-icon { background: transparent; color: #FF2400; border: 1px solid #8B0000; border-radius: 4px; padding: 4px; }
+.control-label { font-size: 13px; color: #E8E8E8; }
+
+switch { color: #FF2400; }
+switch:checked { background: #8B0000; }
+
+scale { color: #FF2400; }
+scale trough { background: #1A1A1A; border-radius: 4px; }
+scale highlight { background: #8B0000; border-radius: 4px; }
+scale slider { background: #FF2400; border: 2px solid #0D0D0D; border-radius: 8px; min-width: 16px; min-height: 16px; }
+
+dropDown { background: #1A1A1A; border: 1px solid #8B0000; border-radius: 4px; color: #E8E8E8; }
+dropDown:hover { border-color: #FF2400; }

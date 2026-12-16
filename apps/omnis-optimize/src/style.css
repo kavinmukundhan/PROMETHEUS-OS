@@ -1,0 +1,14 @@
+/* OMNIS Optimize - Cyberpunk Theme */
+
+window { background-color: #0D0D0D; color: #E8E8E8; }
+.headerbar { background-color: #1A1A1A; border-bottom: 1px solid #8B0000; }
+.current-profile { font-family: 'JetBrains Mono', monospace; color: #FF2400; font-size: 12px; padding: 4px 12px; background: #0D0D0D; border: 1px solid #8B0000; border-radius: 4px; }
+
+.profile-card { background: #1A1A1A; border: 1px solid #333; border-radius: 8px; }
+.profile-card:hover { border-color: #8B0000; }
+.profile-icon { font-size: 24px; }
+.profile-name { font-weight: bold; font-size: 16px; color: #E8E8E8; }
+.profile-desc { font-size: 12px; color: #A0A0A0; }
+.profile-btn { background: #8B0000; color: #FF2400; border: none; border-radius: 4px; padding: 6px 16px; }
+.profile-btn:hover { background: #FF2400; color: #0D0D0D; }
+.profile-details { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #6A6A6A; white-space: pre; line-height: 1.6; }

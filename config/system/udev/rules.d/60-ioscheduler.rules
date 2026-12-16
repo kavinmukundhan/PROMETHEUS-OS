@@ -1,4 +1,4 @@
-# PROMETHEUS OS — I/O Scheduler Rules
+﻿# OMNIS OS â€” I/O Scheduler Rules
 # BFQ for HDD (rotational)
 
 ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"

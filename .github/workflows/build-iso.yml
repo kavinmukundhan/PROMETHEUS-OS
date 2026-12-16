@@ -1,4 +1,4 @@
-name: Build PROMETHEUS OS ISO
+﻿name: Build OMNIS OS ISO
 
 on:
   push:
@@ -52,7 +52,7 @@ jobs:
 
       - name: Setup VirtualBox VM
         run: |
-          VM_NAME="prometheus-build"
+          VM_NAME="OMNIS-build"
           VBoxManage createvm --name "$VM_NAME" --ostype Debian_64 --register
           VBoxManage modifyvm "$VM_NAME" --memory 4096 --cpus 2 --vram 128 --firmware bios
           VBoxManage createhd --filename "$VM_NAME.vdi" --size 30720 --format VDI
@@ -65,7 +65,7 @@ jobs:
 
       - name: Start VM and run build
         run: |
-          VM_NAME="prometheus-build"
+          VM_NAME="OMNIS-build"
           VBoxManage startvm "$VM_NAME" --type headless
 
           # Wait for VM to boot and SSH to be ready
@@ -83,7 +83,7 @@ jobs:
 
       - name: Run build script in VM
         run: |
-          VM_NAME="prometheus-build"
+          VM_NAME="OMNIS-build"
 
           # Copy build script to VM
           VBoxManage guestcontrol "$VM_NAME" copyto --username root --password root \
@@ -97,18 +97,18 @@ jobs:
 
       - name: Retrieve ISO from VM
         run: |
-          VM_NAME="prometheus-build"
+          VM_NAME="OMNIS-build"
           TIMESTAMP=$(date +%Y%m%d)
-          ISO_NAME="prometheus-os-${{ env.VERSION }}-${TIMESTAMP}-amd64.iso"
+          ISO_NAME="OMNIS-os-${{ env.VERSION }}-${TIMESTAMP}-amd64.iso"
 
           # Copy ISO from VM to host
           VBoxManage guestcontrol "$VM_NAME" copyfrom --username root --password root \
-            "/mnt/shared/PROMETHEUS-OS/release/prometheus-os-${{ env.VERSION }}-*-amd64.iso" \
+            "/mnt/shared/OMNIS-OS/release/OMNIS-os-${{ env.VERSION }}-*-amd64.iso" \
             "$(pwd)/release/"
 
       - name: Verify ISO
         run: |
-          ISO_FILE=$(ls release/prometheus-os-*.iso | head -1)
+          ISO_FILE=$(ls release/OMNIS-os-*.iso | head -1)
           echo "ISO: $ISO_FILE"
           echo "Size: $(du -h "$ISO_FILE" | cut -f1)"
           sha256sum "$ISO_FILE" > release/SHA256SUMS
@@ -117,7 +117,7 @@ jobs:
       - name: Upload ISO as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: prometheus-os-${{ env.VERSION }}-${{ github.run_number }}
+          name: OMNIS-os-${{ env.VERSION }}-${{ github.run_number }}
           path: release/*.iso
           retention-days: 30
 
@@ -133,7 +133,7 @@ jobs:
       - name: Cleanup VM
         if: always()
         run: |
-          VM_NAME="prometheus-build"
+          VM_NAME="OMNIS-build"
           VBoxManage controlvm "$VM_NAME" poweroff 2>/dev/null || true
           sleep 2
           VBoxManage unregistervm "$VM_NAME" --delete 2>/dev/null || true

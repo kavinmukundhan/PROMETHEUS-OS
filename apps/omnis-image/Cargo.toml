@@ -1,0 +1,17 @@
+[package]
+name = "omnis-image"
+version = "1.0.0"
+edition = "2021"
+description = "OMNIS OS - Minimalist Image Viewer"
+license = "MIT"
+
+[dependencies]
+gtk4 = { version = "0.8", features = ["v4_10"] }
+glib = { version = "0.19", features = ["v2_78"] }
+gio = { version = "0.19", features = ["v2_78"] }
+adw = { version = "0.6", features = ["v1_4"] }
+gdk-pixbuf = "0.20"
+dirs = "5.0"
+anyhow = "1.0"
+walkdir = "2.4"
+image = { version = "0.25", features = ["png", "jpeg", "webp", "bmp", "tiff", "gif"] }

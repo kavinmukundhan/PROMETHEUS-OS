@@ -1,4 +1,4 @@
-# PROMETHEUS OS — IceWM Preferences
+﻿# OMNIS OS â€” IceWM Preferences
 # Core window manager behavior settings
 
 # ============================================================
@@ -55,7 +55,7 @@ SwitcherShowTitle=1
 # ============================================================
 TaskBarAutoHide=0
 TaskBarShowStartButton=1
-StartButtonLabel="PROMETHEUS"
+StartButtonLabel="OMNIS"
 TaskBarShowClock=1
 TaskBarClockFormat="%H:%M  %a %d %b"
 TaskBarClockLFormat="%H:%M:%S  %A %d %B %Y"

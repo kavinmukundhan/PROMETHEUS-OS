@@ -1,0 +1,25 @@
+/* OMNIS Dash - Cyberpunk Theme */
+
+window { background-color: #0D0D0D; color: #E8E8E8; }
+.headerbar { background-color: #1A1A1A; border-bottom: 1px solid #8B0000; }
+
+.dash-title { font-weight: bold; font-size: 24px; color: #FF2400; letter-spacing: 2px; }
+
+.dash-search { background: #0D0D0D; color: #E8E8E8; border: 1px solid #8B0000; border-radius: 8px; padding: 10px 16px; font-size: 14px; width: 400px; }
+.dash-search:focus { border-color: #FF2400; outline: none; }
+
+.stats-bar { background: #1A1A1A; border: 1px solid #333; border-radius: 12px; padding: 16px 24px; }
+.stat-widget { background: #0D0D0D; border: 1px solid #333; border-radius: 8px; padding: 12px 24px; min-width: 120px; }
+.stat-name { font-size: 11px; color: #A0A0A0; text-transform: uppercase; letter-spacing: 1px; }
+.stat-value { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: bold; color: #FF2400; }
+
+.dash-sep { color: #8B0000; margin: 8px 0; }
+
+.section-title { font-weight: bold; font-size: 14px; color: #FF2400; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+
+.app-grid { background: transparent; }
+.app-button { background: #1A1A1A; border: 1px solid #333; border-radius: 12px; padding: 0; }
+.app-button:hover { background: #0D0000; border-color: #8B0000; }
+.app-button:active { background: #8B0000; }
+.app-icon { color: #FF2400; }
+.app-label { font-size: 12px; color: #E8E8E8; font-weight: 500; }

@@ -1,7 +1,7 @@
-#!/bin/bash
-# PROMETHEUS OS — ISO Build Script
+﻿#!/bin/bash
+# OMNIS OS â€” ISO Build Script
 # Runs inside the build VM (antiX live) as root
-# Produces: prometheus-os-<version>-<date>-amd64.iso
+# Produces: OMNIS-os-<version>-<date>-amd64.iso
 
 set -euo pipefail
 
@@ -11,7 +11,7 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-PROJECT_ROOT="/mnt/shared/PROMETHEUS-OS"
+PROJECT_ROOT="/mnt/shared/OMNIS-OS"
 BUILD_DIR="$PROJECT_ROOT/build"
 RELEASE_DIR="$PROJECT_ROOT/release"
 ASSETS_DIR="$PROJECT_ROOT/assets"
@@ -19,10 +19,10 @@ ASSETS_DIR="$PROJECT_ROOT/assets"
 ANTIX_ISO="$ASSETS_DIR/antiX-23.2_x64-full.iso"
 TIMESTAMP=$(date +%Y%m%d)
 VERSION="1.0.0"
-ISO_NAME="prometheus-os-${VERSION}-${TIMESTAMP}-amd64.iso"
+ISO_NAME="OMNIS-os-${VERSION}-${TIMESTAMP}-amd64.iso"
 OUTPUT_ISO="$RELEASE_DIR/${ISO_NAME}"
 
-echo -e "${BLUE}=== PROMETHEUS OS ISO Build ===${NC}"
+echo -e "${BLUE}=== OMNIS OS ISO Build ===${NC}"
 echo "Version: $VERSION"
 echo "Timestamp: $TIMESTAMP"
 echo "Output: $OUTPUT_ISO"
@@ -42,7 +42,7 @@ if [ ! -f "$ANTIX_ISO" ]; then
     echo -e "${RED}antiX ISO not found: $ANTIX_ISO${NC}"
     exit 1
 fi
-echo -e "${GREEN}✓ antiX ISO found${NC}"
+echo -e "${GREEN}âœ“ antiX ISO found${NC}"
 
 for tool in xorriso mksquashfs unsquashfs rsync; do
     if ! command -v $tool &> /dev/null; then
@@ -50,7 +50,7 @@ for tool in xorriso mksquashfs unsquashfs rsync; do
         exit 1
     fi
 done
-echo -e "${GREEN}✓ Build tools available${NC}"
+echo -e "${GREEN}âœ“ Build tools available${NC}"
 
 AVAILABLE=$(df /mnt/shared | tail -1 | awk '{print $4}')
 AVAILABLE_GB=$((AVAILABLE / 1024 / 1024))
@@ -58,7 +58,7 @@ if [ $AVAILABLE_GB -lt 15 ]; then
     echo -e "${RED}Insufficient disk space: ${AVAILABLE_GB} GB${NC}"
     exit 1
 fi
-echo -e "${GREEN}✓ Disk space OK${NC}"
+echo -e "${GREEN}âœ“ Disk space OK${NC}"
 
 # ============================================================
 # STEP 1: EXTRACT BASE ISO
@@ -77,7 +77,7 @@ echo "Extracting squashfs filesystem..."
 mkdir -p squashfs-root
 unsquashfs -d squashfs-root iso/antiX/linuxfs
 
-echo -e "${GREEN}✓ Base system extracted${NC}"
+echo -e "${GREEN}âœ“ Base system extracted${NC}"
 
 # ============================================================
 # STEP 2: PREPARE CHROOT
@@ -90,7 +90,7 @@ mount --bind /sys squashfs-root/sys
 mount --bind /run squashfs-root/run
 cp /etc/resolv.conf squashfs-root/etc/resolv.conf
 
-echo -e "${GREEN}✓ Chroot prepared${NC}"
+echo -e "${GREEN}âœ“ Chroot prepared${NC}"
 
 # ============================================================
 # STEP 3: CUSTOMIZE IN CHROOT
@@ -104,7 +104,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 # 1. Hostname
-echo "prometheus" > /etc/hostname
+echo "OMNIS" > /etc/hostname
 
 # 2. APT sources
 cat > /etc/apt/sources.list << 'APT_EOF'
@@ -177,7 +177,25 @@ apt install -y --no-install-recommends \
     lightdm-gtk-greeter \
     zram-tools \
     intel-microcode \
-    linux-image-antix.1-amd64
+    linux-image-antix.1-amd64 \
+    # Build dependencies for OMNIS apps \
+    cargo \
+    rustc \
+    libgtk-4-dev \
+    libadwaita-1-dev \
+    libgstreamer1.0-dev \
+    libgstreamer-plugins-base1.0-dev \
+    libgstreamer-plugins-bad1.0-dev \
+    gstreamer1.0-plugins-base \
+    gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-bad \
+    gstreamer1.0-plugins-ugly \
+    libpoppler-glib-dev \
+    libepub-dev \
+    libgdk-pixbuf-2.0-dev \
+    libsysinfo-dev \
+    pkg-config \
+    cmake
 
 # Remove unwanted packages
 apt purge -y \
@@ -211,7 +229,7 @@ ZRAM_EOF
 systemctl enable zramswap 2>/dev/null || true
 
 # 6. Sysctl
-cat > /etc/sysctl.d/99-prometheus-swap.conf << 'SYSCTL_EOF'
+cat > /etc/sysctl.d/99-OMNIS-swap.conf << 'SYSCTL_EOF'
 vm.swappiness = 10
 vm.vfs_cache_pressure = 50
 vm.dirty_background_ratio = 5
@@ -232,13 +250,13 @@ ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue
 ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/write_cache}="write back"
 UDEV_EOF
 
-# 7. GRUB — Bay Trail C-state freeze fix + standard params
+# 7. GRUB â€” Bay Trail C-state freeze fix + standard params
 sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' /etc/default/grub
 sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 intel_idle.max_cstate=1 processor.max_cstate=1"/' /etc/default/grub
 update-grub
 
 # 8. APT optimization
-cat > /etc/apt/apt.conf.d/99prometheus << 'APT_EOF'
+cat > /etc/apt/apt.conf.d/99OMNIS << 'APT_EOF'
 APT::Install-Recommends "false";
 APT::Install-Suggests "false";
 APT::AutoRemove::RecommendsImportant "false";
@@ -251,7 +269,7 @@ APT_EOF
 
 # 9. Journald
 mkdir -p /etc/systemd/journald.conf.d
-cat > /etc/systemd/journald.conf.d/prometheus.conf << 'JOURNALD_EOF'
+cat > /etc/systemd/journald.conf.d/OMNIS.conf << 'JOURNALD_EOF'
 [Journal]
 Storage=persistent
 Compress=yes
@@ -272,7 +290,7 @@ SyncIntervalSec=60
 JOURNALD_EOF
 
 # 10. Logrotate
-cat > /etc/logrotate.d/prometheus << 'LOGROTATE_EOF'
+cat > /etc/logrotate.d/OMNIS << 'LOGROTATE_EOF'
 /var/log/syslog
 /var/log/auth.log
 /var/log/kern.log
@@ -306,7 +324,7 @@ ZRAM_EOF
 systemctl enable zramswap
 
 # 13. Blacklist modules
-cat > /etc/modprobe.d/prometheus-blacklist.conf << 'BLACKLIST_EOF'
+cat > /etc/modprobe.d/OMNIS-blacklist.conf << 'BLACKLIST_EOF'
 blacklist btusb
 blacklist bluetooth
 blacklist bnep
@@ -320,13 +338,13 @@ cat > /etc/modprobe.d/i915-baytrail.conf << 'I915_EOF'
 options i915 enable_rc6=0 enable_fbc=0 semaphores=1
 I915_EOF
 
-# 14. GRUB config — Bay Trail C-state freeze fix + standard params
+# 14. GRUB config â€” Bay Trail C-state freeze fix + standard params
 sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' /etc/default/grub
 sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 intel_idle.max_cstate=1 processor.max_cstate=1"/' /etc/default/grub
 update-grub
 
 # 15. APT optimization
-cat > /etc/apt/apt.conf.d/99prometheus << 'APT_EOF'
+cat > /etc/apt/apt.conf.d/99OMNIS << 'APT_EOF'
 APT::Install-Recommends "false";
 APT::Install-Suggests "false";
 APT::AutoRemove::RecommendsImportant "false";
@@ -376,8 +394,8 @@ rm squashfs-root/chroot-customize.sh
 echo -e "${BLUE}=== Step 4: Apply Theme & Configs ===${NC}"
 
 # Theme
-mkdir -p squashfs-root/usr/share/icewm/themes/prometheus
-cp -r "$PROJECT_ROOT/branding/themes/prometheus/"* squashfs-root/usr/share/icewm/themes/prometheus/
+mkdir -p squashfs-root/usr/share/icewm/themes/OMNIS
+cp -r "$PROJECT_ROOT/branding/themes/OMNIS/"* squashfs-root/usr/share/icewm/themes/OMNIS/
 
 # IceWM configs
 cp "$PROJECT_ROOT/desktop/icewm/preferences" squashfs-root/etc/icewm/
@@ -401,9 +419,9 @@ cp "$PROJECT_ROOT/desktop/terminal/alacritty.yml" squashfs-root/etc/skel/.config
 
 # Rofi
 mkdir -p squashfs-root/usr/share/rofi/themes
-cp "$PROJECT_ROOT/desktop/launcher/rofi.rasi" squashfs-root/usr/share/rofi/themes/prometheus.rasi
+cp "$PROJECT_ROOT/desktop/launcher/rofi.rasi" squashfs-root/usr/share/rofi/themes/OMNIS.rasi
 mkdir -p squashfs-root/etc/skel/.config/rofi
-cp "$PROJECT_ROOT/desktop/launcher/rofi.rasi" squashfs-root/etc/skel/.config/rofi/prometheus.rasi
+cp "$PROJECT_ROOT/desktop/launcher/rofi.rasi" squashfs-root/etc/skel/.config/rofi/OMNIS.rasi
 
 # Dunst
 mkdir -p squashfs-root/etc/dunst
@@ -513,13 +531,154 @@ clock-format = %H:%M  %a %d %b
 indicators = ~host;~spacer;~clock;~spacer;~session;~a11y;~power
 LIGHTDM_EOF
 
+# OMNIS Apps - Desktop Entries
+mkdir -p squashfs-root/usr/share/applications
+
+cat > squashfs-root/usr/share/applications/omnis-audio.desktop << 'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=OMNIS Audio
+Comment=Minimalist audio player
+Exec=omnis-audio
+Icon=audio-x-generic
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupNotify=true
+DESKTOP_EOF
+
+cat > squashfs-root/usr/share/applications/omnis-image.desktop << 'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=OMNIS Image
+Comment=Minimalist image viewer
+Exec=omnis-image
+Icon=image-x-generic
+Terminal=false
+Categories=Graphics;Viewer;
+StartupNotify=true
+DESKTOP_EOF
+
+cat > squashfs-root/usr/share/applications/omnis-docs.desktop << 'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=OMNIS Docs
+Comment=Document viewer (PDF, TXT, EPUB)
+Exec=omnis-docs
+Icon=applications-office
+Terminal=false
+Categories=Office;Viewer;
+StartupNotify=true
+DESKTOP_EOF
+
+cat > squashfs-root/usr/share/applications/omnis-calc.desktop << 'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=OMNIS Calc
+Comment=Scientific & Programmer calculator
+Exec=omnis-calc
+Icon=accessories-calculator
+Terminal=false
+Categories=Education;Math;
+StartupNotify=true
+DESKTOP_EOF
+
+cat > squashfs-root/usr/share/applications/omnis-notes.desktop << 'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=OMNIS Notes
+Comment=Markdown notes with search & tags
+Exec=omnis-notes
+Icon=note
+Terminal=false
+Categories=Office;Utility;
+StartupNotify=true
+DESKTOP_EOF
+
+cat > squashfs-root/usr/share/applications/omnis-link.desktop << 'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=OMNIS Link
+Comment=Device link manager (Syncthing, KDE Connect, Barrier)
+Exec=omnis-link
+Icon=network-workgroup
+Terminal=false
+Categories=Settings;Network;
+StartupNotify=true
+DESKTOP_EOF
+
+cat > squashfs-root/usr/share/applications/omnis-control.desktop << 'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=OMNIS Control
+Comment=Quick settings panel
+Exec=omnis-control
+Icon=preferences-system
+Terminal=false
+Categories=Settings;System;
+StartupNotify=true
+DESKTOP_EOF
+
+cat > squashfs-root/usr/share/applications/omnis-monitor.desktop << 'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=OMNIS Monitor
+Comment=System monitor dashboard
+Exec=omnis-monitor
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+StartupNotify=true
+DESKTOP_EOF
+
+cat > squashfs-root/usr/share/applications/omnis-optimize.desktop << 'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=OMNIS Optimize
+Comment=One-click performance profiles
+Exec=omnis-optimize
+Icon=system-run
+Terminal=false
+Categories=Settings;System;
+StartupNotify=true
+DESKTOP_EOF
+
+cat > squashfs-root/usr/share/applications/omnis-dash.desktop << 'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=OMNIS Dash
+Comment=Dashboard & application launcher
+Exec=omnis-dash
+Icon=applications-accessories
+Terminal=false
+Categories=System;Launcher;
+StartupNotify=true
+DESKTOP_EOF
+
+# Build OMNIS Apps (Rust)
+echo "Building OMNIS apps..."
+cd "$PROJECT_ROOT/apps"
+for app in omnis-audio omnis-image omnis-docs omnis-calc omnis-notes omnis-link omnis-control omnis-monitor omnis-optimize omnis-dash; do
+    if [ -d "$app" ] && [ -f "$app/Cargo.toml" ]; then
+        echo "Building $app..."
+        cd "$app"
+        cargo build --release 2>&1 | tail -20
+        if [ -f "target/release/$app" ]; then
+            cp "target/release/$app" "$PROJECT_ROOT/build/squashfs-root/usr/local/bin/"
+            echo "Installed $app"
+        else
+            echo "Warning: $app build failed"
+        fi
+        cd "$PROJECT_ROOT/apps"
+    fi
+done
+
 # Plymouth
 plymouth-set-default-theme spinner 2>/dev/null || true
 
 # Default theme
-echo 'Theme="prometheus"' > squashfs-root/etc/icewm/theme
+echo 'Theme="OMNIS"' > squashfs-root/etc/icewm/theme
 
-echo -e "${GREEN}✓ Theme & configs applied${NC}"
+echo -e "${GREEN}âœ“ Theme & configs applied${NC}"
 
 # ============================================================
 # STEP 5: CLEANUP CHROOT MOUNTS
@@ -530,7 +689,7 @@ umount squashfs-root/dev squashfs-root/proc squashfs-root/sys squashfs-root/run 
 
 rm -f squashfs-root/chroot-customize.sh
 
-echo -e "${GREEN}✓ Chroot cleaned up${NC}"
+echo -e "${GREEN}âœ“ Chroot cleaned up${NC}"
 
 # ============================================================
 # STEP 6: REPACKAGE SQUASHFS
@@ -543,27 +702,27 @@ echo "Creating compressed filesystem (this takes a few minutes)..."
 mksquashfs squashfs-root iso/antiX/linuxfs \
     -comp xz -Xbcj x86 -b 1M -noappend -processors 2
 
-echo -e "${GREEN}✓ Squashfs created${NC}"
+echo -e "${GREEN}âœ“ Squashfs created${NC}"
 
 # ============================================================
 # STEP 7: UPDATE ISO METADATA
 # ============================================================
 echo -e "${BLUE}=== Step 7: Update ISO Metadata ===${NC}"
 
-echo "PROMETHEUS OS 1.0.0 $(date +%Y%m%d)" > iso/antiX/version
+echo "OMNIS OS 1.0.0 $(date +%Y%m%d)" > iso/antiX/version
 
 # Update boot labels
 if [ -f iso/boot/grub/grub.cfg ]; then
-    sed -i 's/antiX/PROMETHEUS OS/g' iso/boot/grub/grub.cfg
+    sed -i 's/antiX/OMNIS OS/g' iso/boot/grub/grub.cfg
 fi
 if [ -f iso/boot/syslinux/syslinux.cfg ]; then
-    sed -i 's/antiX/PROMETHEUS OS/g' iso/boot/syslinux/syslinux.cfg
+    sed -i 's/antiX/OMNIS OS/g' iso/boot/syslinux/syslinux.cfg
 fi
 if [ -f iso/isolinux/isolinux.cfg ]; then
-    sed -i 's/antiX/PROMETHEUS OS/g' iso/isolinux/isolinux.cfg
+    sed -i 's/antiX/OMNIS OS/g' iso/isolinux/isolinux.cfg
 fi
 
-echo -e "${GREEN}✓ ISO metadata updated${NC}"
+echo -e "${GREEN}âœ“ ISO metadata updated${NC}"
 
 # ============================================================
 # STEP 8: BUILD FINAL ISO
@@ -572,7 +731,7 @@ echo -e "${BLUE}=== Step 8: Build Final ISO ===${NC}"
 
 TIMESTAMP=$(date +%Y%m%d)
 VERSION="1.0.0"
-ISO_NAME="prometheus-os-1.0.0-${TIMESTAMP}-amd64.iso"
+ISO_NAME="OMNIS-os-1.0.0-${TIMESTAMP}-amd64.iso"
 OUTPUT_ISO="$RELEASE_DIR/${ISO_NAME}"
 
 echo "Building ISO: $ISO_NAME"
@@ -580,8 +739,8 @@ echo "Building ISO: $ISO_NAME"
 xorriso -as mkisofs \
     -iso-level 3 \
     -full-iso9660-filenames \
-    -volid "PROMETHEUS_OS" \
-    -publisher "PROMETHEUS OS" \
+    -volid "OMNIS_OS" \
+    -publisher "OMNIS OS" \
     -preparer "Built on $(date)" \
     -J -joliet-long -rational-rock \
     -output "$OUTPUT_ISO" \
@@ -594,7 +753,7 @@ xorriso -as mkisofs \
     -m ".git" -m ".gitignore" \
     iso/
 
-echo -e "${GREEN}✓ ISO built: $OUTPUT_ISO${NC}"
+echo -e "${GREEN}âœ“ ISO built: $OUTPUT_ISO${NC}"
 
 # ============================================================
 # STEP 9: VERIFY ISO
@@ -609,7 +768,7 @@ echo "SHA256: $(cat SHA256SUMS | cut -d' ' -f1)"
 ISO_SIZE=$(du -h "$ISO_NAME" | cut -f1)
 echo "ISO Size: $ISO_SIZE"
 
-echo -e "${GREEN}✓ ISO created successfully${NC}"
+echo -e "${GREEN}âœ“ ISO created successfully${NC}"
 echo ""
 echo "=== BUILD COMPLETE ==="
 echo "ISO: $OUTPUT_ISO"

@@ -1,5 +1,5 @@
-/*
- * PROMETHEUS OS — Rofi Launcher Theme
+﻿/*
+ * OMNIS OS â€” Rofi Launcher Theme
  * Dark cyberpunk aesthetic with crimson accents
  */
 
@@ -93,7 +93,7 @@ prompt {
     padding: 8 12;
     border-radius: 4;
     margin: 0 0 0 8;
-    text: "▸";
+    text: "â–¸";
 }
 
 entry {

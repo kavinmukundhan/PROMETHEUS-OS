@@ -1,0 +1,69 @@
+/* OMNIS Image - Cyberpunk Theme */
+
+window {
+    background-color: #0D0D0D;
+    color: #E8E8E8;
+}
+
+.headerbar {
+    background-color: #1A1A1A;
+    border-bottom: 1px solid #8B0000;
+}
+
+.headerbar button {
+    background-color: transparent;
+    color: #E8E8E8;
+    border: 1px solid #8B0000;
+    border-radius: 4px;
+    padding: 4px 8px;
+}
+
+.headerbar button:hover {
+    background-color: #8B0000;
+    color: #FF2400;
+}
+
+.headerbar button:active {
+    background-color: #FF2400;
+    color: #0D0D0D;
+}
+
+.image-view {
+    background-color: #0D0D0D;
+}
+
+.status-bar {
+    background-color: #1A1A1A;
+    border-top: 1px solid #8B0000;
+}
+
+.status-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: #A0A0A0;
+}
+
+.zoom-label {
+    color: #FF2400;
+    font-weight: bold;
+}
+
+.title-label {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.control-button {
+    min-width: 40px;
+    min-height: 40px;
+}
+
+control-button.suggested-action {
+    background-color: #8B0000;
+    color: #FF2400;
+}
+
+control-button.suggested-action:hover {
+    background-color: #FF2400;
+    color: #0D0D0D;
+}

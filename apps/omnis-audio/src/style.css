@@ -1,0 +1,96 @@
+/* OMNIS Audio - Cyberpunk Theme */
+
+window {
+    background-color: #0D0D0D;
+    color: #E8E8E8;
+}
+
+.headerbar {
+    background-color: #1A1A1A;
+    border-bottom: 1px solid #8B0000;
+}
+
+.headerbar button {
+    background-color: transparent;
+    color: #E8E8E8;
+    border: 1px solid #8B0000;
+    border-radius: 4px;
+    padding: 4px 12px;
+}
+
+.headerbar button:hover {
+    background-color: #8B0000;
+    color: #FF2400;
+}
+
+.headerbar button:active {
+    background-color: #FF2400;
+    color: #0D0D0D;
+}
+
+.playlist-item {
+    padding: 8px 12px;
+}
+
+.playlist-item:selected {
+    background-color: #8B0000;
+    color: #FFFFFF;
+}
+
+scale {
+    color: #FF2400;
+}
+
+scale trough {
+    background-color: #1A1A1A;
+    border-radius: 4px;
+}
+
+scale highlight {
+    background-color: #8B0000;
+    border-radius: 4px;
+}
+
+scale slider {
+    background-color: #FF2400;
+    border: 2px solid #0D0D0D;
+    border-radius: 8px;
+    min-width: 16px;
+    min-height: 16px;
+}
+
+listbox {
+    background-color: #0D0D0D;
+}
+
+listbox row {
+    background-color: transparent;
+}
+
+listbox row:hover {
+    background-color: #1A1A1A;
+}
+
+separator {
+    color: #8B0000;
+}
+
+label {
+    color: #E8E8E8;
+}
+
+.title-label {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.artist-label {
+    font-size: 12px;
+    color: #A0A0A0;
+}
+
+.time-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: #FF2400;
+}

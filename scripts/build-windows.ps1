@@ -1,6 +1,6 @@
-<#P
+﻿<#P
 .SYNOPSIS
-    PROMETHEUS OS - Windows Build Orchestrator
+    OMNIS OS - Windows Build Orchestrator
 .DESCRIPTION
     Downloads antiX ISO, creates build VM, orchestrates ISO build
 .NOTES
@@ -41,7 +41,7 @@ function Check-VirtualBox {
 }
 
 function Download-AntiXISO {
-    $assetsDir = "C:\Users\rajan\PROMETHEUS-OS\assets"
+    $assetsDir = "C:\Users\rajan\OMNIS-OS\assets"
     $isoPath = "$assetsDir\antiX-23.2_x64-full.iso"
     $url = "https://sourceforge.net/projects/antix-linux/files/Final/antiX-23.2/antiX-23.2_x64-full.iso/download"
 
@@ -67,9 +67,9 @@ function Download-AntiXISO {
 }
 
 function Create-BuildVM {
-    $vmName = "prometheus-build"
-    $isoPath = "C:\Users\rajan\PROMETHEUS-OS\assets\antiX-23.2_x64-full.iso"
-    $projectRoot = "C:\Users\rajan\PROMETHEUS-OS"
+    $vmName = "OMNIS-build"
+    $isoPath = "C:\Users\rajan\OMNIS-OS\assets\antiX-23.2_x64-full.iso"
+    $projectRoot = "C:\Users\rajan\OMNIS-OS"
     $vboxManage = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
     Write-Color "Creating build VM: $vmName" $Blue
@@ -87,25 +87,25 @@ function Create-BuildVM {
     & $vboxManage storagectl $vmName --name "IDE" --add ide
     & $vboxManage storageattach $vmName --storagectl "IDE" --port 0 --device 0 --type dvddrive --medium $isoPath
     & $vboxManage modifyvm $vmName --boot1 dvd --boot2 disk --boot3 none --boot4 none
-    & $vboxManage sharedfolder add $vmName --name "shared" --hostpath "C:\Users\rajan\PROMETHEUS-OS" --automount
+    & $vboxManage sharedfolder add $vmName --name "shared" --hostpath "C:\Users\rajan\OMNIS-OS" --automount
     & $vboxManage modifyvm $vmName --nic1 nat --nictype1 virtio
 
     Write-Color "Build VM created successfully" $Green
 }
 
 function Start-BuildVM {
-    $vmName = "prometheus-build"
+    $vmName = "OMNIS-build"
     $vboxManage = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
     Write-Color "Starting build VM..." $Blue
     $vmType = if ($Headless) { "headless" } else { "gui" }
     & $vboxManage startvm $vmName --type $vmType
     Write-Color "VM started. Connect to it and run the build script inside the VM." $Green
-    Write-Color "Inside VM, run: sudo /mnt/shared/PROMETHEUS-OS/scripts/build-iso.sh" $Yellow
+    Write-Color "Inside VM, run: sudo /mnt/shared/OMNIS-OS/scripts/build-iso.sh" $Yellow
 }
 
 function Verify-ISO {
-    $releaseDir = "C:\Users\rajan\PROMETHEUS-OS\release"
-    $isoFiles = Get-ChildItem "$releaseDir\prometheus-os-*.iso" | Sort-Object LastWriteTime -Descending
+    $releaseDir = "C:\Users\rajan\OMNIS-OS\release"
+    $isoFiles = Get-ChildItem "$releaseDir\OMNIS-os-*.iso" | Sort-Object LastWriteTime -Descending
 
     if (-not $isoFiles) {
         Write-Color "No ISO found in $releaseDir" $Red
@@ -124,7 +124,7 @@ function Verify-ISO {
 }
 
 # Main
-Write-Color "=== PROMETHEUS OS Windows Build Orchestrator ===" $Blue
+Write-Color "=== OMNIS OS Windows Build Orchestrator ===" $Blue
 Write-Color "Version: $Version" $Blue
 Write-Color ""
 
@@ -152,8 +152,8 @@ Write-Color "" $NC
 Write-Color "=== NEXT STEPS (inside the VM) ===" $Blue
 Write-Color "1. Login to antiX live (demo/demo or root/root)" $Yellow
 Write-Color "2. Open terminal" $Yellow
-Write-Color "3. Run: sudo /mnt/shared/PROMETHEUS-OS/scripts/build-iso.sh" $Yellow
+Write-Color "3. Run: sudo /mnt/shared/OMNIS-OS/scripts/build-iso.sh" $Yellow
 Write-Color "4. Wait for build to complete (~15-30 min)" $Yellow
-Write-Color "5. ISO will appear in: C:\Users\rajan\PROMETHEUS-OS\release\" $Yellow
+Write-Color "5. ISO will appear in: C:\Users\rajan\OMNIS-OS\release\" $Yellow
 Write-Color "" $NC
 Write-Color "After build completes, run this script again to verify the ISO." $Blue

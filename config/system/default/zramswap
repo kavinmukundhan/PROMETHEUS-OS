@@ -1,4 +1,4 @@
-# PROMETHEUS OS — zram Swap Configuration
+﻿# OMNIS OS â€” zram Swap Configuration
 # 75% of RAM as compressed swap (zstd algorithm)
 
 ZRAM_PERCENT=75

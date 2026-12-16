@@ -1,0 +1,30 @@
+/* OMNIS Notes - Cyberpunk Theme */
+
+window { background-color: #0D0D0D; color: #E8E8E8; }
+
+.headerbar { background-color: #1A1A1A; border-bottom: 1px solid #8B0000; }
+.headerbar.flat { border: none; }
+.headerbar button.flat { background: transparent; color: #E8E8E8; border: 1px solid #8B0000; border-radius: 4px; }
+.headerbar button.flat:hover { background: #8B0000; color: #FF2400; }
+
+.sidebar { background-color: #1A1A1A; border-right: 1px solid #8B0000; }
+
+.search-entry { background: #0D0D0D; color: #E8E8E8; border: 1px solid #8B0000; border-radius: 4px; padding: 6px 12px; }
+
+.notes-list { background: transparent; }
+.note-row { background: transparent; }
+.note-row:selected { background: #8B0000; }
+.note-title { font-weight: bold; font-size: 13px; color: #E8E8E8; }
+.note-meta { font-size: 11px; color: #A0A0A0; font-family: 'JetBrains Mono', monospace; }
+
+.editor-area { background-color: #0D0D0D; }
+
+.title-entry { background: transparent; color: #E8E8E8; border: none; border-bottom: 1px solid #8B0000; font-size: 18px; font-weight: bold; padding: 8px; }
+.title-entry:focus { border-bottom: 2px solid #FF2400; }
+
+.tags-entry { background: #0D0D0D; color: #A0A0A0; border: 1px solid #8B0000; border-radius: 4px; padding: 4px 12px; font-size: 12px; }
+
+textview { background-color: #0D0D0D; color: #E8E8E8; font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+textview:focus { background-color: #0D0D0D; }
+
+scrolledwindow { background-color: #0D0D0D; }

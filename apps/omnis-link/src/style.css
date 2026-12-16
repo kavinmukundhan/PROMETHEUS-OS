@@ -1,0 +1,21 @@
+/* OMNIS Link - Cyberpunk Theme */
+
+window { background-color: #0D0D0D; color: #E8E8E8; }
+.headerbar { background-color: #1A1A1A; border-bottom: 1px solid #8B0000; }
+.headerbar button.flat { background: transparent; color: #E8E8E8; border: 1px solid #8B0000; border-radius: 4px; }
+.headerbar button.flat:hover { background: #8B0000; color: #FF2400; }
+
+.service-row { background: #1A1A1A; border: 1px solid #333; border-radius: 8px; padding: 12px 16px; }
+.service-name { font-weight: bold; font-size: 14px; color: #E8E8E8; }
+.service-subtitle { font-size: 12px; color: #FF2400; }
+.service-desc { font-size: 11px; color: #A0A0A0; }
+
+switch { color: #FF2400; }
+switch:checked { background: #8B0000; }
+
+.config-section { background: #1A1A1A; border: 1px solid #333; border-radius: 8px; padding: 16px; }
+.config-title { font-weight: bold; font-size: 14px; color: #FF2400; margin-bottom: 8px; }
+.config-row { background: #0D0D0D; border-radius: 4px; padding: 8px 12px; }
+.config-label { font-weight: bold; color: #A0A0A0; font-size: 12px; }
+.config-value { font-family: 'JetBrains Mono', monospace; color: #E8E8E8; }
+.config-desc { color: #6A6A6A; font-size: 11px; }
