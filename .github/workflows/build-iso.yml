@@ -18,7 +18,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
 
     permissions:
       contents: write
@@ -33,21 +33,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            qemu-system-x86 \
-            qemu-utils \
             xorriso \
             squashfs-tools \
             wget \
             curl \
             rsync \
             git \
-            ovmf
-
-      - name: Enable KVM
-        run: |
-          echo 'KVM enabled:'
-          ls -la /dev/kvm
-          kvm-ok || true
+            debootstrap \
+            binfmt-support \
+            qemu-user-static
 
       - name: Download antiX ISO
         run: |
@@ -56,88 +50,64 @@ jobs:
           wget -q --show-progress -O assets/${{ env.ANTIX_ISO_NAME }} "${{ env.ANTIX_ISO_URL }}"
           echo "Download complete"
 
-      - name: Create build disk image
+      - name: Extract antiX squashfs
         run: |
-          qemu-img create -f qcow2 build-disk.qcow2 30G
+          mkdir -p build/iso
+          cd build
+          xorriso -osirrox on -indev ../assets/${{ env.ANTIX_ISO_NAME }} -extract / iso
+          mkdir -p squashfs-root
+          unsquashfs -d squashfs-root iso/antiX/linuxfs
+          echo "Base system extracted"
 
-      - name: Run build in QEMU VM
+      - name: Prepare chroot environment
         run: |
-          TIMESTAMP=$(date +%Y%m%d)
-          ISO_NAME="OMNIS-os-${{ env.VERSION }}-${TIMESTAMP}-amd64.iso"
+          cd build
+          mount --bind /dev squashfs-root/dev
+          mount --bind /proc squashfs-root/proc
+          mount --bind /sys squashfs-root/sys
+          mount --bind /run squashfs-root/run
+          cp /etc/resolv.conf squashfs-root/etc/resolv.conf
 
-          mkdir -p shared
-          cp scripts/build-iso.sh shared/
-          cp -r apps shared/
-          cp -r branding shared/
-          cp -r desktop shared/
-          cp -r config shared/
+      - name: Copy build assets
+        run: |
+          mkdir -p build/squashfs-root/mnt/shared
+          cp -r apps build/squashfs-root/mnt/shared/
+          cp -r branding build/squashfs-root/mnt/shared/
+          cp -r desktop build/squashfs-root/mnt/shared/
+          cp -r config build/squashfs-root/mnt/shared/
+          cp scripts/build-iso.sh build/squashfs-root/mnt/shared/
 
-          qemu-system-x86_64 \
-            -enable-kvm \
-            -m 4G \
-            -smp 2 \
-            -cpu host \
-            -drive file=build-disk.qcow2,format=qcow2,if=virtio \
-            -cdrom assets/${{ env.ANTIX_ISO_NAME }} \
-            -boot d \
-            -netdev user,id=net0,hostfwd=tcp::2222-:22 \
-            -device virtio-net-pci,netdev=net0 \
-            -vnc :1 \
-            -monitor unix:qemu-monitor.sock,server,nowait \
-            -daemonize \
-            -pidfile qemu.pid
+      - name: Run build in chroot
+        run: |
+          cd build
+          chroot squashfs-root /mnt/shared/build-iso.sh
 
-          echo "Waiting for VM to boot..."
-          sleep 45
-
-          for i in {1..30}; do
-            if ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -p 2222 root@localhost "true" 2>/dev/null; then
-              echo "SSH ready"
-              break
-            fi
-            echo "Waiting for SSH... ($i/30)"
-            sleep 10
-          done
-
-          scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P 2222 -r shared/* root@localhost:/mnt/shared/
-
-          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 root@localhost "
-            chmod +x /mnt/shared/build-iso.sh &&
-            /mnt/shared/build-iso.sh
-          "
-
-          scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -P 2222 \
-            root@localhost:/mnt/shared/release/OMNIS-os-*.iso \
-            ./release/
+      - name: Cleanup chroot mounts
+        if: always()
+        run: |
+          cd build
+          umount squashfs-root/dev squashfs-root/proc squashfs-root/sys squashfs-root/run 2>/dev/null || true
 
       - name: Verify ISO
         run: |
-          ISO_FILE=$(ls release/OMNIS-os-*.iso | head -1)
+          ISO_FILE=$(ls build/release/OMNIS-os-*.iso | head -1)
           echo "ISO: $ISO_FILE"
           echo "Size: $(du -h "$ISO_FILE" | cut -f1)"
-          sha256sum "$ISO_FILE" > release/SHA256SUMS
-          cat release/SHA256SUMS
+          sha256sum "$ISO_FILE" > build/release/SHA256SUMS
+          cat build/release/SHA256SUMS
 
       - name: Upload ISO as artifact
         uses: actions/upload-artifact@v4
         with:
           name: OMNIS-os-${{ env.VERSION }}-${{ github.run_number }}
-          path: release/*.iso
+          path: build/release/*.iso
           retention-days: 30
 
       - name: Create Release
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v1
         with:
-          files: release/*.iso
+          files: build/release/*.iso
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Cleanup
-        if: always()
-        run: |
-          if [ -f qemu.pid ]; then
-            kill $(cat qemu.pid) 2>/dev/null || true
-          fi
-          rm -f build-disk.qcow2 qemu-monitor.sock qemu.pid
