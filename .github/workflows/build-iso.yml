@@ -62,31 +62,32 @@ jobs:
       - name: Prepare chroot environment
         run: |
           cd build
-          mount --bind /dev squashfs-root/dev
-          mount --bind /proc squashfs-root/proc
-          mount --bind /sys squashfs-root/sys
-          mount --bind /run squashfs-root/run
+          sudo mount --bind /dev squashfs-root/dev
+          sudo mount --bind /proc squashfs-root/proc
+          sudo mount --bind /sys squashfs-root/sys
+          sudo mount --bind /run squashfs-root/run
           cp /etc/resolv.conf squashfs-root/etc/resolv.conf
 
       - name: Copy build assets
         run: |
-          mkdir -p build/squashfs-root/mnt/shared
-          cp -r apps build/squashfs-root/mnt/shared/
-          cp -r branding build/squashfs-root/mnt/shared/
-          cp -r desktop build/squashfs-root/mnt/shared/
-          cp -r config build/squashfs-root/mnt/shared/
-          cp scripts/build-iso.sh build/squashfs-root/mnt/shared/
+          mkdir -p build/squashfs-root/mnt/shared/OMNIS-OS
+          cp -r apps build/squashfs-root/mnt/shared/OMNIS-OS/
+          cp -r branding build/squashfs-root/mnt/shared/OMNIS-OS/
+          cp -r desktop build/squashfs-root/mnt/shared/OMNIS-OS/
+          cp -r config build/squashfs-root/mnt/shared/OMNIS-OS/
+          cp scripts/build-iso.sh build/squashfs-root/mnt/shared/OMNIS-OS/
+          chmod +x build/squashfs-root/mnt/shared/OMNIS-OS/build-iso.sh
 
       - name: Run build in chroot
         run: |
           cd build
-          chroot squashfs-root /mnt/shared/build-iso.sh
+          sudo chroot squashfs-root /mnt/shared/OMNIS-OS/build-iso.sh
 
       - name: Cleanup chroot mounts
         if: always()
         run: |
           cd build
-          umount squashfs-root/dev squashfs-root/proc squashfs-root/sys squashfs-root/run 2>/dev/null || true
+          sudo umount squashfs-root/dev squashfs-root/proc squashfs-root/sys squashfs-root/run 2>/dev/null || true
 
       - name: Verify ISO
         run: |
