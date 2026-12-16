@@ -34,7 +34,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             virtualbox \
-            virtualbox-ext-pack \
             xorriso \
             squashfs-tools \
             qemu-utils \
