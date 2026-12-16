@@ -1,0 +1,35 @@
+# PROMETHEUS OS — IceWM Toolbar / Panel Configuration
+
+# ============================================================
+# TOOLBAR STRUCTURE
+# ============================================================
+# Format: prog "Name" "icon" "command" [tooltip] [workspaces]
+
+# Start button (launcher)
+prog "PROMETHEUS" "prometheus-logo" rofi -show drun -theme prometheus
+separator
+
+# Quick launchers
+prog "Terminal" "utilities-terminal" alacritty
+prog "File Manager" "system-file-manager" pcmanfm-qt
+prog "Web Browser" "web-browser" firefox-esr
+prog "Text Editor" "text-editor" featherpad
+separator
+
+# System controls
+prog "Settings" "preferences-system" lxqt-config
+prog "System Monitor" "utilities-system-monitor" btop
+separator
+
+# Volume control
+prog "Audio" "audio-volume-high" pavucontrol-qt
+separator
+
+# Session
+prog "Logout" "system-log-out" icewm-session --logout
+prog "Reboot" "system-reboot" systemctl reboot
+prog "Shutdown" "system-shutdown" systemctl poweroff
+
+# ============================================================
+# END OF TOOLBAR
+# ============================================================

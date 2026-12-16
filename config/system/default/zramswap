@@ -1,0 +1,7 @@
+# PROMETHEUS OS — zram Swap Configuration
+# 75% of RAM as compressed swap (zstd algorithm)
+
+ZRAM_PERCENT=75
+ZRAM_PRIORITY=100
+ZRAM_ALGO=zstd
+ZRAM_STREAMS=4

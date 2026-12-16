@@ -1,0 +1,227 @@
+/*
+ * PROMETHEUS OS — Rofi Launcher Theme
+ * Dark cyberpunk aesthetic with crimson accents
+ */
+
+configuration {
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    font: "Inter 10";
+    terminal: "alacritty";
+    width: 60;
+    lines: 10;
+    columns: 1;
+    fixed-num-lines: true;
+    sidebar-mode: false;
+    disable-history: false;
+    history-file: "/home/user/.local/share/rofi/history";
+    history-length: 50;
+    matching: "fuzzy";
+    case-sensitive: false;
+    sort: true;
+    sort-method: "fzf";
+    scroll-method: 0;
+    scrollbar-width: 4;
+    scrollbar-handle-width: 8;
+    kb-row-up: "Up,Control+p";
+    kb-row-down: "Down,Control+n";
+    kb-row-left: "Left,Control+b";
+    kb-row-right: "Right,Control+f";
+    kb-row-tab: "Tab";
+    kb-row-select: "Return,Control+j";
+    kb-row-delete: "Delete,Control+d";
+    kb-row-cancel: "Escape,Control+g,Control+c";
+    kb-custom-1: "Control+Shift+c";
+    kb-custom-2: "Control+Shift+v";
+    kb-custom-3: "Control+Shift+x";
+    icon-size: 24;
+    icon-theme: "Papirus-Dark";
+    drun-icon-theme: "Papirus-Dark";
+    window-icon-theme: "Papirus-Dark";
+}
+
+@theme-main-bg:       #0D0D0D;
+@theme-bg:            #1A1A1A;
+@theme-bg-alt:        #0D0000;
+@theme-fg:            #E8E8E8;
+@theme-fg-alt:        #A0A0A0;
+@theme-accent:        #FF2400;
+@theme-accent-dim:    #CC1D00;
+@theme-crimson:       #8B0000;
+@theme-dark-red:      #A50000;
+@theme-border:        #8B0000;
+@theme-selected:      #FF2400;
+@theme-urgent:        #FF4444;
+
+window {
+    background-color: @theme-main-bg;
+    border: 2;
+    border-color: @theme-border;
+    border-radius: 8;
+    padding: 16;
+    width: 600;
+    height: 500;
+    location: center;
+    anchor: center;
+    fullscreen: false;
+    transparency: "real";
+    opacity: 98;
+}
+
+mainbox {
+    enabled: true;
+    spacing: 8;
+    children: [ "inputbar", "listview" ];
+}
+
+inputbar {
+    enabled: true;
+    spacing: 8;
+    children: [ "prompt", "entry", "case-indicator" ];
+    background-color: @theme-bg;
+    border-radius: 6;
+    padding: 12;
+    border: 1;
+    border-color: @theme-border;
+}
+
+prompt {
+    enabled: true;
+    background-color: @theme-accent;
+    text-color: @theme-main-bg;
+    font: "JetBrains Mono Bold 10";
+    padding: 8 12;
+    border-radius: 4;
+    margin: 0 0 0 8;
+    text: "▸";
+}
+
+entry {
+    enabled: true;
+    background-color: @theme-bg-alt;
+    text-color: @theme-fg;
+    placeholder-color: @theme-fg-alt;
+    font: "Inter 10";
+    padding: 8 12;
+    border-radius: 4;
+    margin: 0;
+    expand: true;
+}
+
+case-indicator {
+    enabled: true;
+    background-color: transparent;
+    text-color: @theme-accent-dim;
+    font: "Inter Italic 9";
+    padding: 0 8;
+    margin: 0 8 0 0;
+}
+
+listview {
+    enabled: true;
+    columns: 1;
+    lines: 10;
+    fixed-height: true;
+    fixed-columns: true;
+    spacing: 4;
+    scrollbar: true;
+    scrollbar-width: 4;
+    dynamic: true;
+    cycle: true;
+    layout: vertical;
+    margin: 0;
+    padding: 0;
+}
+
+element {
+    enabled: true;
+    spacing: 12;
+    padding: 10 16;
+    border-radius: 6;
+    margin: 2 0;
+    background-color: transparent;
+    text-color: @theme-fg;
+    selected-background-color: @theme-crimson;
+    selected-text-color: @theme-fg;
+    selected-urgent-background-color: @theme-urgent;
+    selected-urgent-text-color: @theme-main-bg;
+    normal-background-color: @theme-bg;
+    normal-text-color: @theme-fg;
+    alternate-background-color: @theme-bg-alt;
+    alternate-text-color: @theme-fg;
+    urgent-background-color: @theme-urgent;
+    urgent-text-color: @theme-main-bg;
+}
+
+element-icon {
+    enabled: true;
+    size: 24;
+    margin: 0 12 0 0;
+    background-color: transparent;
+    size: 1.5em;
+}
+
+element-text {
+    enabled: true;
+    text-color: @theme-fg;
+    selected-text-color: @theme-fg;
+    font: "Inter 10";
+    margin: 0;
+    padding: 0;
+}
+
+element-selected {
+    enabled: true;
+    background-color: @theme-crimson;
+    text-color: @theme-fg;
+    border-radius: 4;
+}
+
+scrollbar {
+    enabled: true;
+    width: 4;
+    handle-width: 8;
+    handle-color: @theme-accent;
+    handle-radius: 2;
+    background-color: @theme-bg;
+    border-radius: 2;
+}
+
+message {
+    enabled: true;
+    background-color: @theme-bg;
+    text-color: @theme-fg-alt;
+    font: "Inter Italic 10";
+    padding: 16;
+    border-radius: 6;
+    border: 1;
+    border-color: @theme-border;
+    margin: 8 0 0 0;
+}
+
+sidebar {
+    enabled: false;
+}
+
+@media (mode: drun) {
+    window { height: 550; }
+    listview { lines: 12; }
+}
+
+@media (mode: run) {
+    window { height: 400; }
+    listview { lines: 8; }
+    entry { placeholder: "Execute command..."; }
+}
+
+@media (mode: window) {
+    window { height: 500; }
+    listview { lines: 10; }
+    entry { placeholder: "Switch window..."; }
+}
+
+@media (mode: ssh) {
+    window { height: 450; }
+    listview { lines: 10; }
+    entry { placeholder: "SSH to host..."; }
+}

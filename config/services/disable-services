@@ -1,0 +1,13 @@
+# PROMETHEUS OS — Services to Disable
+
+bluetooth
+cups
+avahi-daemon
+ModemManager
+modemmanager
+pppd-dns
+ppp
+saned
+colord
+speech-dispatcher
+speech-dispatcherd

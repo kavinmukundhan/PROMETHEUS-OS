@@ -1,0 +1,140 @@
+name: Build PROMETHEUS OS ISO
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag'
+        required: false
+        default: '1.0.0'
+
+env:
+  VERSION: ${{ github.event.inputs.version || '1.0.0' }}
+  ANTIX_ISO_URL: "https://sourceforge.net/projects/antix-linux/files/Final/antiX-23.2/antiX-23.2_x64-full.iso/download"
+  ANTIX_ISO_NAME: "antiX-23.2_x64-full.iso"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    permissions:
+      contents: write
+      packages: write
+      actions: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            virtualbox \
+            virtualbox-ext-pack \
+            xorriso \
+            squashfs-tools \
+            qemu-utils \
+            wget \
+            curl \
+            rsync \
+            git
+
+      - name: Download antiX ISO
+        run: |
+          mkdir -p assets
+          echo "Downloading antiX ISO..."
+          wget -q --show-progress -O assets/${{ env.ANTIX_ISO_NAME }} "${{ env.ANTIX_ISO_URL }}"
+          echo "Download complete"
+
+      - name: Setup VirtualBox VM
+        run: |
+          VM_NAME="prometheus-build"
+          VBoxManage createvm --name "$VM_NAME" --ostype Debian_64 --register
+          VBoxManage modifyvm "$VM_NAME" --memory 4096 --cpus 2 --vram 128 --firmware bios
+          VBoxManage createhd --filename "$VM_NAME.vdi" --size 30720 --format VDI
+          VBoxManage storagectl "$VM_NAME" --name "SATA" --add sata --controller IntelAHCI
+          VBoxManage storageattach "$VM_NAME" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "$VM_NAME.vdi"
+          VBoxManage storagectl "$VM_NAME" --name "IDE" --add ide
+          VBoxManage storageattach "$VM_NAME" --storagectl "IDE" --port 0 --device 0 --type dvddrive --medium "$(pwd)/assets/antiX-23.2_x64-full.iso"
+          VBoxManage modifyvm "$VM_NAME" --boot1 dvd --boot2 disk --boot3 none --boot4 none
+          VBoxManage modifyvm "$VM_NAME" --nic1 nat --nictype1 virtio
+
+      - name: Start VM and run build
+        run: |
+          VM_NAME="prometheus-build"
+          VBoxManage startvm "$VM_NAME" --type headless
+
+          # Wait for VM to boot and SSH to be ready
+          echo "Waiting for VM to boot..."
+          sleep 30
+
+          # Wait for SSH (antiX live uses root/root or demo/demo)
+          for i in {1..60}; do
+            if VBoxManage guestcontrol "$VM_NAME" run --username root --password root --wait-exit --wait-stdout -- /bin/true 2>/dev/null; then
+              echo "VM is ready"
+              break
+            fi
+            sleep 10
+          done
+
+      - name: Run build script in VM
+        run: |
+          VM_NAME="prometheus-build"
+
+          # Copy build script to VM
+          VBoxManage guestcontrol "$VM_NAME" copyto --username root --password root \
+            --target-directory /root \
+            "$(pwd)/scripts/build-iso.sh"
+
+          # Make executable and run
+          VBoxManage guestcontrol "$VM_NAME" run --username root --password root \
+            --wait-exit --wait-stdout --wait-stderr \
+            -- /bin/bash -c "chmod +x /root/build-iso.sh && /root/build-iso.sh"
+
+      - name: Retrieve ISO from VM
+        run: |
+          VM_NAME="prometheus-build"
+          TIMESTAMP=$(date +%Y%m%d)
+          ISO_NAME="prometheus-os-${{ env.VERSION }}-${TIMESTAMP}-amd64.iso"
+
+          # Copy ISO from VM to host
+          VBoxManage guestcontrol "$VM_NAME" copyfrom --username root --password root \
+            "/mnt/shared/PROMETHEUS-OS/release/prometheus-os-${{ env.VERSION }}-*-amd64.iso" \
+            "$(pwd)/release/"
+
+      - name: Verify ISO
+        run: |
+          ISO_FILE=$(ls release/prometheus-os-*.iso | head -1)
+          echo "ISO: $ISO_FILE"
+          echo "Size: $(du -h "$ISO_FILE" | cut -f1)"
+          sha256sum "$ISO_FILE" > release/SHA256SUMS
+          cat release/SHA256SUMS
+
+      - name: Upload ISO as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prometheus-os-${{ env.VERSION }}-${{ github.run_number }}
+          path: release/*.iso
+          retention-days: 30
+
+      - name: Create Release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: release/*.iso
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cleanup VM
+        if: always()
+        run: |
+          VM_NAME="prometheus-build"
+          VBoxManage controlvm "$VM_NAME" poweroff 2>/dev/null || true
+          sleep 2
+          VBoxManage unregistervm "$VM_NAME" --delete 2>/dev/null || true
+          rm -f "$VM_NAME.vdi"

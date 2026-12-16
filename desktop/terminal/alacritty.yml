@@ -1,0 +1,131 @@
+# PROMETHEUS OS — Alacritty Terminal Configuration
+
+window:
+  dimensions:
+    columns: 100
+    lines: 30
+  padding:
+    x: 12
+    y: 10
+  dynamic_padding: false
+  decorations: buttonless
+  opacity: 0.95
+  startup_mode: Windowed
+  title: "PROMETHEUS Terminal"
+  scrolling:
+    history: 10000
+    multiplier: 3
+
+font:
+  normal:
+    family: "JetBrains Mono"
+    style: Regular
+  bold:
+    family: "JetBrains Mono"
+    style: Bold
+  italic:
+    family: "JetBrains Mono"
+    style: Italic
+  bold_italic:
+    family: "JetBrains Mono"
+    style: Bold Italic
+  size: 10.0
+  offset:
+    x: 0
+    y: 0
+  glyph_offset:
+    x: 0
+    y: 0
+  builtin_box_drawing: true
+
+colors:
+  primary:
+    background: '0x0D0D0D'
+    foreground: '0xE8E8E8'
+  cursor:
+    text: '0x0D0D0D'
+    cursor: '0xFF2400'
+  vi_mode_cursor:
+    text: '0x0D0D0D'
+    cursor: '0xFF2400'
+  selection:
+    text: '0xE8E8E8'
+    background: '0xFF2400'
+  normal:
+    black:   '0x1A1A1A'
+    red:     '0xFF2400'
+    green:   '0x00FF88'
+    yellow:  '0xFFCC00'
+    blue:    '0x00AAFF'
+    magenta: '0xFF00AA'
+    cyan:    '0x00FFFF'
+    white:   '0xE8E8E8'
+  bright:
+    black:   '0x6A6A6A'
+    red:     '0xFF4444'
+    green:   '0x44FF99'
+    yellow:  '0xFFDD44'
+    blue:    '0x44AAFF'
+    magenta: '0xFF44CC'
+    cyan:    '0x44FFFF'
+    white:   '0xFFFFFF'
+  dim:
+    black:   '0x0D0D0D'
+    red:     '0x8B0000'
+    green:   '0x008844'
+    yellow:  '0x886600'
+    blue:    '0x004488'
+    magenta: '0x880066'
+    cyan:    '0x008888'
+    white:   '0xA0A0A0'
+
+bell:
+  animation: EaseOutExpo
+  duration: 100
+  color: '0xFF2400'
+
+selection:
+  semantic_escape_chars: ",│`|:\"' ()[]{}<>"
+  save_to_clipboard: true
+
+cursor:
+  style: Block
+  blink_interval: 500
+  unfocused_hollow: true
+
+mouse:
+  hide_when_typing: true
+  url:
+    launcher: xdg-open
+    modifiers: Control
+
+key_bindings:
+  - { key: C, mods: Control|Shift, action: Copy }
+  - { key: V, mods: Control|Shift, action: Paste }
+  - { key: PageUp, mods: Shift, action: ScrollPageUp }
+  - { key: PageDown, mods: Shift, action: ScrollPageDown }
+  - { key: Home, mods: Shift, action: ScrollToTop }
+  - { key: End, mods: Shift, action: ScrollToBottom }
+  - { key: Plus, mods: Control, action: IncreaseFontSize }
+  - { key: Minus, mods: Control, action: DecreaseFontSize }
+  - { key: Key0, mods: Control, action: ResetFontSize }
+  - { key: N, mods: Control|Shift, action: SpawnNewInstance }
+  - { key: F, mods: Control|Shift, action: SearchForward }
+  - { key: B, mods: Control|Shift, action: SearchBackward }
+  - { key: K, mods: Control|Shift, action: SearchForward }
+  - { key: J, mods: Control|Shift, action: SearchBackward }
+  - { key: Escape, mods: Control|Shift, action: ToggleViMode }
+
+mouse_bindings:
+  - { mouse: Middle, action: PasteSelection }
+
+env:
+  TERM: xterm-256color
+  COLORTERM: truecolor
+
+shell:
+  program: /bin/bash
+  args:
+    - --login
+
+live_config_reload: true
