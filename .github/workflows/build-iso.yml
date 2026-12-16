@@ -53,7 +53,6 @@ jobs:
             libpoppler-glib-dev \
             libepub-dev \
             libgdk-pixbuf-2.0-dev \
-            libsysinfo-dev \
             pkg-config \
             cmake
 
