@@ -76,7 +76,7 @@ jobs:
       - name: Run build script
         run: |
           cd build-assets
-          sudo ./build-iso.sh
+          sudo bash build-iso.sh
 
       - name: Verify ISO
         run: |
