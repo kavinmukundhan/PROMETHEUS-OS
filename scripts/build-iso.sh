@@ -1,8 +1,4 @@
 ﻿#!/bin/bash
-# OMNIS OS — ISO Build Script
-# Runs on host (GitHub runner) as root
-# Produces: OMNIS-os-<version>-<date>-amd64.iso
-
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -11,12 +7,10 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-# Get script directory
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$SCRIPT_DIR"
+PROJECT_ROOT="/home/runner/work/PROMETHEUS-OS/PROMETHEUS-OS/build-assets"
 BUILD_DIR="$PROJECT_ROOT/build"
 RELEASE_DIR="$PROJECT_ROOT/release"
-ASSETS_DIR="$PROJECT_ROOT/../assets"
+ASSETS_DIR="/home/runner/work/PROMETHEUS-OS/PROMETHEUS-OS/assets"
 
 ANTIX_ISO="$ASSETS_DIR/antiX-23.2_x64-full.iso"
 TIMESTAMP=$(date +%Y%m%d)
@@ -30,9 +24,6 @@ echo "Timestamp: $TIMESTAMP"
 echo "Output: $OUTPUT_ISO"
 echo ""
 
-# ============================================================
-# PRE-BUILD CHECKS
-# ============================================================
 echo -e "${BLUE}=== Pre-Build Checks ===${NC}"
 
 if [ "$EUID" -ne 0 ]; then
@@ -62,9 +53,6 @@ if [ $AVAILABLE_GB -lt 15 ]; then
 fi
 echo -e "${GREEN}✓ Disk space OK${NC}"
 
-# ============================================================
-# STEP 1: EXTRACT BASE ISO
-# ============================================================
 echo -e "${BLUE}=== Step 1: Extract Base ISO ===${NC}"
 
 cd "$PROJECT_ROOT"
@@ -81,9 +69,6 @@ unsquashfs -d squashfs-root iso/antiX/linuxfs
 
 echo -e "${GREEN}✓ Base system extracted${NC}"
 
-# ============================================================
-# STEP 2: PREPARE CHROOT
-# ============================================================
 echo -e "${BLUE}=== Step 2: Prepare Chroot ===${NC}"
 
 mount --bind /dev squashfs-root/dev
@@ -94,9 +79,6 @@ cp /etc/resolv.conf squashfs-root/etc/resolv.conf
 
 echo -e "${GREEN}✓ Chroot prepared${NC}"
 
-# ============================================================
-# STEP 3: CUSTOMIZE IN CHROOT
-# ============================================================
 echo -e "${BLUE}=== Step 3: Customize System (Chroot) ===${NC}"
 
 cat > squashfs-root/chroot-customize.sh << 'CHROOT_EOF'
@@ -105,10 +87,8 @@ set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 
-# 1. Hostname
 echo "omnis" > /etc/hostname
 
-# 2. APT sources
 cat > /etc/apt/sources.list << 'APT_EOF'
 deb http://deb.debian.org/debian bookworm main contrib non-free non-free-firmware
 deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free-firmware
@@ -116,13 +96,10 @@ deb http://security.debian.org/debian-security bookworm-security main contrib no
 deb http://iso.mxrepo.com/antix/bookworm bookworm main
 APT_EOF
 
-# Add antiX key
 wget -qO- https://iso.mxrepo.com/antix/key.gpg | apt-key add -
 
-# 3. Update & install packages
 apt update
 
-# Core packages (minimal, < 400MB target)
 apt install -y --no-install-recommends \
     linux-image-antix.1-amd64 \
     linux-headers-antix.1-amd64 \
@@ -181,7 +158,6 @@ apt install -y --no-install-recommends \
     intel-microcode \
     linux-image-antix.1-amd64
 
-# Remove unwanted packages
 apt purge -y \
     rox-filer \
     spacefm \
@@ -198,12 +174,10 @@ apt purge -y \
 apt autoremove -y
 apt clean
 
-# 4. Disable services
 for svc in bluetooth cups avahi-daemon ModemManager modemmanager pppd-dns saned speech-dispatcher; do
     systemctl disable "$svc" 2>/dev/null || true
 done
 
-# 5. zram
 cat > /etc/default/zramswap << 'ZRAM_EOF'
 ZRAM_PERCENT=75
 ZRAM_PRIORITY=100
@@ -212,7 +186,6 @@ ZRAM_STREAMS=4
 ZRAM_EOF
 systemctl enable zramswap 2>/dev/null || true
 
-# 6. Sysctl
 cat > /etc/sysctl.d/99-prometheus-swap.conf << 'SYSCTL_EOF'
 vm.swappiness = 10
 vm.vfs_cache_pressure = 50
@@ -227,19 +200,16 @@ vm.panic_on_oom = 0
 vm.oom_kill_allocating_task = 0
 SYSCTL_EOF
 
-# 7. Udev rules
 cat > /etc/udev/rules.d/60-ioscheduler.rules << 'UDEV_EOF'
 ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
 ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/read_ahead_kb}="1024"
 ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/write_cache}="write back"
 UDEV_EOF
 
-# 8. GRUB - Bay Trail C-state freeze fix
 sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' /etc/default/grub
 sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 intel_idle.max_cstate=1 processor.max_cstate=1"/' /etc/default/grub
 update-grub
 
-# 9. APT optimization
 cat > /etc/apt/apt.conf.d/99prometheus << 'APT_EOF'
 APT::Install-Recommends "false";
 APT::Install-Suggests "false";
@@ -251,7 +221,6 @@ Acquire::CompressionTypes::Order:: "xz";
 Acquire::CompressionTypes::Order:: "bz2";
 APT_EOF
 
-# 10. Journald
 mkdir -p /etc/systemd/journald.conf.d
 cat > /etc/systemd/journald.conf.d/prometheus.conf << 'JOURNALD_EOF'
 [Journal]
@@ -273,7 +242,6 @@ ForwardToWall=no
 SyncIntervalSec=60
 JOURNALD_EOF
 
-# 11. Logrotate
 cat > /etc/logrotate.d/prometheus << 'LOGROTATE_EOF'
 /var/log/syslog
 /var/log/auth.log
@@ -294,13 +262,9 @@ cat > /etc/logrotate.d/prometheus << 'LOGROTATE_EOF'
 }
 LOGROTATE_EOF
 
-# 12. Locale
 sed -i '/^# en_US.UTF-8/s/^# //' /etc/locale.gen
 locale-gen
 
-# 13. zram (duplicate removed - already done above)
-
-# 14. Blacklist modules
 cat > /etc/modprobe.d/prometheus-blacklist.conf << 'BLACKLIST_EOF'
 blacklist btusb
 blacklist bluetooth
@@ -310,28 +274,22 @@ blacklist hid_logitech_hidpp
 blacklist hid_logitech_dj
 BLACKLIST_EOF
 
-# 15. i915 Bay Trail GPU stability
 cat > /etc/modprobe.d/i915-baytrail.conf << 'I915_EOF'
 options i915 enable_rc6=0 enable_fbc=0 semaphores=1
 I915_EOF
 
-# 16. Plymouth
 plymouth-set-default-theme spinner 2>/dev/null || true
 
-# 17. APT cleanup
 apt clean
 rm -rf /var/lib/apt/lists/*
 mkdir -p /var/lib/apt/lists/partial
 
-# 18. Remove docs
 find /usr/share/doc -type f ! -name "copyright" -delete 2>/dev/null || true
 find /usr/share/doc -type d -empty -delete 2>/dev/null || true
 rm -rf /usr/share/info/* 2>/dev/null || true
 
-# 19. Compress man pages
 find /usr/share/man -type f -name "*.[0-9]" -exec gzip -9 {} \; 2>/dev/null || true
 
-# 20. Temp cleanup
 rm -rf /tmp/* /var/tmp/* 2>/dev/null || true
 mkdir -p /tmp /var/tmp
 chmod 1777 /tmp /var/tmp
@@ -341,30 +299,22 @@ CHROOT_EOF
 
 chmod +x squashfs-root/chroot-customize.sh
 
-# Enter chroot
 echo "Entering chroot for customization..."
 chroot squashfs-root /chroot-customize.sh
 
-# Cleanup chroot script
 rm squashfs-root/chroot-customize.sh
 
-# ============================================================
-# STEP 4: APPLY THEME & CONFIGS
-# ============================================================
 echo -e "${BLUE}=== Step 4: Apply Theme & Configs ===${NC}"
 
-# Theme
 mkdir -p squashfs-root/usr/share/icewm/themes/OMNIS
 cp -r "$PROJECT_ROOT/../branding/themes/omnis/"* squashfs-root/usr/share/icewm/themes/OMNIS/
 
-# IceWM configs
 cp "$PROJECT_ROOT/../desktop/icewm/preferences" squashfs-root/etc/icewm/
 cp "$PROJECT_ROOT/../desktop/icewm/toolbar" squashfs-root/etc/icewm/
 cp "$PROJECT_ROOT/../desktop/icewm/menu" squashfs-root/etc/icewm/
 cp "$PROJECT_ROOT/../desktop/icewm/keys" squashfs-root/etc/icewm/
 cp "$PROJECT_ROOT/../desktop/icewm/winoptions" squashfs-root/etc/icewm/
 
-# User skeleton
 mkdir -p squashfs-root/etc/skel/.icewm
 cp "$PROJECT_ROOT/../desktop/icewm/preferences" squashfs-root/etc/skel/.icewm/
 cp "$PROJECT_ROOT/../desktop/icewm/toolbar" squashfs-root/etc/skel/.icewm/
@@ -372,18 +322,15 @@ cp "$PROJECT_ROOT/../desktop/icewm/menu" squashfs-root/etc/skel/.icewm/
 cp "$PROJECT_ROOT/../desktop/icewm/keys" squashfs-root/etc/skel/.icewm/
 cp "$PROJECT_ROOT/../desktop/icewm/winoptions" squashfs-root/etc/skel/.icewm/
 
-# Alacritty
 cp "$PROJECT_ROOT/../desktop/terminal/alacritty.yml" squashfs-root/etc/alacritty.yml
 mkdir -p squashfs-root/etc/skel/.config/alacritty
 cp "$PROJECT_ROOT/../desktop/terminal/alacritty.yml" squashfs-root/etc/skel/.config/alacritty/alacritty.yml
 
-# Rofi
 mkdir -p squashfs-root/usr/share/rofi/themes
 cp "$PROJECT_ROOT/../desktop/launcher/rofi.rasi" squashfs-root/usr/share/rofi/themes/OMNIS.rasi
 mkdir -p squashfs-root/etc/skel/.config/rofi
 cp "$PROJECT_ROOT/../desktop/launcher/rofi.rasi" squashfs-root/etc/skel/.config/rofi/OMNIS.rasi
 
-# Dunst
 mkdir -p squashfs-root/etc/dunst
 cat > squashfs-root/etc/dunst/dunstrc << 'DUNST_EOF'
 [global]
@@ -437,48 +384,46 @@ DUNST_EOF
 mkdir -p squashfs-root/etc/skel/.config/dunst
 cp squashfs-root/etc/dunst/dunstrc squashfs-root/etc/skel/.config/dunst/dunstrc
 
-# Picom
 mkdir -p squashfs-root/etc/xdg
 cat > squashfs-root/etc/xdg/picom.conf << 'PICOM_EOF'
-backend = "glx";
-vsync = true;
-shadow = true;
-no-dock-shadow = true;
-no-dnd-shadow = true;
-clear-shadow = true;
-shadow-radius = 8;
-shadow-offset-x = -4;
-shadow-offset-y = -4;
-shadow-opacity = 0.3;
+backend = "glx"
+vsync = true
+shadow = true
+no-dock-shadow = true
+no-dnd-shadow = true
+clear-shadow = true
+shadow-radius = 8
+shadow-offset-x = -4
+shadow-offset-y = -4
+shadow-opacity = 0.3
 shadow-exclude = [
     "class_g = 'rofi'",
     "class_g = 'dunst'",
     "class_g = 'Alacritty'",
     "_GTK_FRAME_EXTENTS@:c"
-];
-fading = true;
-fade-in-step = 0.05;
-fade-out-step = 0.05;
-fade-delta = 4;
-no-fading-openclose = true;
-inactive-opacity = 0.95;
-active-opacity = 1.0;
-frame-opacity = 1.0;
-inactive-opacity-override = false;
-vsync = true;
-glx-no-stencil = true;
-glx-copy-from-front = false;
-glx-use-copysubbuffermesa = true;
-mark-wmwin-focused = true;
-mark-ovredir-focused = true;
-detect-rounded-corners = true;
-detect-client-opacity = true;
-refresh-rate = 0;
+]
+fading = true
+fade-in-step = 0.05
+fade-out-step = 0.05
+fade-delta = 4
+no-fading-openclose = true
+inactive-opacity = 0.95
+active-opacity = 1.0
+frame-opacity = 1.0
+inactive-opacity-override = false
+vsync = true
+glx-no-stencil = true
+glx-copy-from-front = false
+glx-use-copysubbuffermesa = true
+mark-wmwin-focused = true
+mark-ovredir-focused = true
+detect-rounded-corners = true
+detect-client-opacity = true
+refresh-rate = 0
 PICOM_EOF
 mkdir -p squashfs-root/etc/skel/.config/picom
 cp squashfs-root/etc/xdg/picom.conf squashfs-root/etc/skel/.config/picom.conf
 
-# LightDM
 mkdir -p squashfs-root/etc/lightdm
 cat > squashfs-root/etc/lightdm/lightdm-gtk-greeter.conf << 'LIGHTDM_EOF'
 [greeter]
@@ -491,17 +436,12 @@ clock-format = %H:%M  %a %d %b
 indicators = ~host;~spacer;~clock;~spacer;~session;~a11y;~power
 LIGHTDM_EOF
 
-# Plymouth
 plymouth-set-default-theme spinner 2>/dev/null || true
 
-# Default theme
 echo 'Theme="OMNIS"' > squashfs-root/etc/icewm/theme
 
 echo -e "${GREEN}✓ Theme & configs applied${NC}"
 
-# ============================================================
-# STEP 5: CLEANUP CHROOT MOUNTS
-# ============================================================
 echo -e "${BLUE}=== Step 5: Cleanup Chroot ===${NC}"
 
 umount squashfs-root/dev squashfs-root/proc squashfs-root/sys squashfs-root/run 2>/dev/null || true
@@ -510,9 +450,6 @@ rm -f squashfs-root/chroot-customize.sh
 
 echo -e "${GREEN}✓ Chroot cleaned up${NC}"
 
-# ============================================================
-# STEP 6: REPACKAGE SQUASHFS
-# ============================================================
 echo -e "${BLUE}=== Step 6: Repackage Squashfs ===${NC}"
 
 rm -f iso/antiX/linuxfs
@@ -523,14 +460,10 @@ mksquashfs squashfs-root iso/antiX/linuxfs \
 
 echo -e "${GREEN}✓ Squashfs created${NC}"
 
-# ============================================================
-# STEP 7: UPDATE ISO METADATA
-# ============================================================
 echo -e "${BLUE}=== Step 7: Update ISO Metadata ===${NC}"
 
 echo "OMNIS OS 1.0.0 $(date +%Y%m%d)" > iso/antiX/version
 
-# Update boot labels
 if [ -f iso/boot/grub/grub.cfg ]; then
     sed -i 's/antiX/OMNIS OS/g' iso/boot/grub/grub.cfg
 fi
@@ -543,9 +476,6 @@ fi
 
 echo -e "${GREEN}✓ ISO metadata updated${NC}"
 
-# ============================================================
-# STEP 8: BUILD FINAL ISO
-# ============================================================
 echo -e "${BLUE}=== Step 8: Build Final ISO ===${NC}"
 
 TIMESTAMP=$(date +%Y%m%d)
@@ -574,9 +504,6 @@ xorriso -as mkisofs \
 
 echo -e "${GREEN}✓ ISO built: $OUTPUT_ISO${NC}"
 
-# ============================================================
-# STEP 9: VERIFY ISO
-# ============================================================
 echo -e "${BLUE}=== Step 9: Verify ISO ===${NC}"
 
 cd "$RELEASE_DIR"
