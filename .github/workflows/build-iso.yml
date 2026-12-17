@@ -70,27 +70,27 @@ jobs:
           cp -r branding build-assets/
           cp -r desktop build-assets/
           cp -r config build-assets/
-          cp scripts/build-iso.sh build-assets/
-          chmod +x build-assets/build-iso.sh
+          cp -r scripts build-assets/
+          chmod +x build-assets/scripts/build-iso.sh
 
       - name: Run build script (handles extraction, chroot, repackaging)
         run: |
-          cd build-assets
+          cd build-assets/scripts
           sudo ./build-iso.sh
 
       - name: Verify ISO
         run: |
-          ISO_FILE=$(ls build-assets/release/OMNIS-os-*.iso | head -1)
+          ISO_FILE=$(ls build-assets/scripts/release/OMNIS-os-*.iso | head -1)
           echo "ISO: $ISO_FILE"
           echo "Size: $(du -h "$ISO_FILE" | cut -f1)"
-          sha256sum "$ISO_FILE" > build-assets/release/SHA256SUMS
-          cat build-assets/release/SHA256SUMS
+          sha256sum "$ISO_FILE" > build-assets/scripts/release/SHA256SUMS
+          cat build-assets/scripts/release/SHA256SUMS
 
       - name: Upload ISO as artifact
         uses: actions/upload-artifact@v4
         with:
           name: OMNIS-os-${{ env.VERSION }}-${{ github.run_number }}
-          path: build-assets/release/*.iso
+          path: build-assets/scripts/release/*.iso
           retention-days: 30
 
       - name: Create Release
