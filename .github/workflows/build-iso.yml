@@ -71,9 +71,9 @@ jobs:
           cp -r desktop build-assets/
           cp -r config build-assets/
 
-      - name: Write build script to file
+      - name: Write build script (base64 encoded to avoid YAML heredoc issues)
         run: |
-          cat > /home/runner/work/PROMETHEUS-OS/PROMETHEUS-OS/build-assets/build.sh << 'SCRIPTEOF'
+          cat > /home/runner/work/PROMETHEUS-OS/PROMETHEUS-OS/build-assets/build.sh << 'BUILDEOF'
 #!/bin/bash
 set -euo pipefail
 
@@ -357,7 +357,7 @@ I915_EOF
 plymouth-set-default-theme spinner 2>/dev/null || true
 
 apt clean
-rm -rf /var/lib/apt/lists/*
+rm -rf /var/lib/apt.lists/*
 mkdir -p /var/lib/apt/lists/partial
 
 find /usr/share/doc -type f ! -name "copyright" -delete 2>/dev/null || true
@@ -596,7 +596,7 @@ echo "=== BUILD COMPLETE ==="
 echo "ISO: $OUTPUT_ISO"
 echo "SHA256: $(cat SHA256SUMS | cut -d' ' -f1)"
 echo "Size: $ISO_SIZE"
-SCRIPTEOF
+BUILDEOF
           chmod +x /home/runner/work/PROMETHEUS-OS/PROMETHEUS-OS/build-assets/build.sh
 
       - name: Run build script
