@@ -319,32 +319,20 @@ rm squashfs-root/chroot-customize.sh
 
 echo -e "${BLUE}=== Step 4: Apply Theme & Configs ===${NC}"
 
+# Create target directories
 mkdir -p squashfs-root/usr/share/icewm/themes/OMNIS
-cp -r "$PROJECT_ROOT/branding/themes/omnis/"* squashfs-root/usr/share/icewm/themes/OMNIS/
-
-cp "$PROJECT_ROOT/desktop/icewm/preferences" squashfs-root/etc/icewm/
-cp "$PROJECT_ROOT/desktop/icewm/toolbar" squashfs-root/etc/icewm/
-cp "$PROJECT_ROOT/desktop/icewm/menu" squashfs-root/etc/icewm/
-cp "$PROJECT_ROOT/desktop/icewm/keys" squashfs-root/etc/icewm/
-cp "$PROJECT_ROOT/desktop/icewm/winoptions" squashfs-root/etc/icewm/
-
+mkdir -p squashfs-root/etc/icewm
 mkdir -p squashfs-root/etc/skel/.icewm
-cp "$PROJECT_ROOT/desktop/icewm/preferences" squashfs-root/etc/skel/.icewm/
-cp "$PROJECT_ROOT/desktop/icewm/toolbar" squashfs-root/etc/skel/.icewm/
-cp "$PROJECT_ROOT/desktop/icewm/menu" squashfs-root/etc/skel/.icewm/
-cp "$PROJECT_ROOT/desktop/icewm/keys" squashfs-root/etc/skel/.icewm/
-cp "$PROJECT_ROOT/desktop/icewm/winoptions" squashfs-root/etc/skel/.icewm/
-
-cp "$PROJECT_ROOT/desktop/terminal/alacritty.yml" squashfs-root/etc/alacritty.yml
 mkdir -p squashfs-root/etc/skel/.config/alacritty
-cp "$PROJECT_ROOT/desktop/terminal/alacritty.yml" squashfs-root/etc/skel/.config/alacritty/alacritty.yml
-
 mkdir -p squashfs-root/usr/share/rofi/themes
-cp "$PROJECT_ROOT/desktop/launcher/rofi.rasi" squashfs-root/usr/share/rofi/themes/OMNIS.rasi
 mkdir -p squashfs-root/etc/skel/.config/rofi
-cp "$PROJECT_ROOT/desktop/launcher/rofi.rasi" squashfs-root/etc/skel/.config/rofi/OMNIS.rasi
-
 mkdir -p squashfs-root/etc/dunst
+mkdir -p squashfs-root/etc/skel/.config/dunst
+mkdir -p squashfs-root/etc/xdg
+mkdir -p squashfs-root/etc/skel/.config/picom
+mkdir -p squashfs-root/etc/lightdm
+
+# Create dunst config FIRST
 cat > squashfs-root/etc/dunst/dunstrc << 'DUNST_EOF'
 [global]
     monitor = 0
@@ -394,10 +382,8 @@ cat > squashfs-root/etc/dunst/dunstrc << 'DUNST_EOF'
     frame_color = "#FF2400"
     timeout = 0
 DUNST_EOF
-mkdir -p squashfs-root/etc/skel/.config/dunst
-cp squashfs-root/etc/dunst/dunstrc squashfs-root/etc/skel/.config/dunst/dunstrc
 
-mkdir -p squashfs-root/etc/xdg
+# Create picom config FIRST
 cat > squashfs-root/etc/xdg/picom.conf << 'PICOM_EOF'
 backend = "glx"
 vsync = true
@@ -434,10 +420,39 @@ detect-rounded-corners = true
 detect-client-opacity = true
 refresh-rate = 0
 PICOM_EOF
-mkdir -p squashfs-root/etc/skel/.config/picom
+
+# Copy theme
+cp -r "$PROJECT_ROOT/branding/themes/omnis/"* squashfs-root/usr/share/icewm/themes/OMNIS/
+
+# Copy IceWM configs
+cp "$PROJECT_ROOT/desktop/icewm/preferences" squashfs-root/etc/icewm/
+cp "$PROJECT_ROOT/desktop/icewm/toolbar" squashfs-root/etc/icewm/
+cp "$PROJECT_ROOT/desktop/icewm/menu" squashfs-root/etc/icewm/
+cp "$PROJECT_ROOT/desktop/icewm/keys" squashfs-root/etc/icewm/
+cp "$PROJECT_ROOT/desktop/icewm/winoptions" squashfs-root/etc/icewm/
+
+# Copy to skel
+cp "$PROJECT_ROOT/desktop/icewm/preferences" squashfs-root/etc/skel/.icewm/
+cp "$PROJECT_ROOT/desktop/icewm/toolbar" squashfs-root/etc/skel/.icewm/
+cp "$PROJECT_ROOT/desktop/icewm/menu" squashfs-root/etc/skel/.icewm/
+cp "$PROJECT_ROOT/desktop/icewm/keys" squashfs-root/etc/skel/.icewm/
+cp "$PROJECT_ROOT/desktop/icewm/winoptions" squashfs-root/etc/skel/.icewm/
+
+# Alacritty
+cp "$PROJECT_ROOT/desktop/terminal/alacritty.yml" squashfs-root/etc/alacritty.yml
+cp "$PROJECT_ROOT/desktop/terminal/alacritty.yml" squashfs-root/etc/skel/.config/alacritty/alacritty.yml
+
+# Rofi
+cp "$PROJECT_ROOT/desktop/launcher/rofi.rasi" squashfs-root/usr/share/rofi/themes/OMNIS.rasi
+cp "$PROJECT_ROOT/desktop/launcher/rofi.rasi" squashfs-root/etc/skel/.config/rofi/OMNIS.rasi
+
+# Dunst (copy after creating)
+cp squashfs-root/etc/dunst/dunstrc squashfs-root/etc/skel/.config/dunst/dunstrc
+
+# Picom (copy after creating)
 cp squashfs-root/etc/xdg/picom.conf squashfs-root/etc/skel/.config/picom.conf
 
-mkdir -p squashfs-root/etc/lightdm
+# LightDM
 cat > squashfs-root/etc/lightdm/lightdm-gtk-greeter.conf << 'LIGHTDM_EOF'
 [greeter]
 theme-name = Adwaita-dark
