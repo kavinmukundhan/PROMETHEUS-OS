@@ -100,7 +100,8 @@ deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free
 deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware
 APT_EOF
 
-# Use existing antiX key from base system (avoids conflicts)
+# antiX repo already exists in /etc/apt/sources.list.d/antix.list from base system
+# Just ensure the key is correct
 if [ -f /etc/apt/keyrings/antix-archive-keyring.gpg ]; then
     KEY_PATH="/etc/apt/keyrings/antix-archive-keyring.gpg"
     echo "DEBUG: Using existing antiX key at $KEY_PATH"
@@ -123,14 +124,14 @@ else
 fi
 
 if [ -f "$KEY_PATH" ]; then
-    echo "deb [signed-by=$KEY_PATH] http://la.mxrepo.com/antix/bookworm bookworm main" >> /etc/apt/sources.list
+    echo "deb [signed-by=$KEY_PATH] http://la.mxrepo.com/antix/bookworm bookworm main nonfree nosystemd" >> /etc/apt/sources.list
 fi
 
 apt update
 
 apt install -y --no-install-recommends \
-    linux-image-antix.1-amd64 \
-    linux-headers-antix.1-amd64 \
+    linux-image-antix \
+    linux-headers-antix \
     firmware-linux \
     firmware-linux-nonfree \
     intel-microcode \
@@ -138,7 +139,7 @@ apt install -y --no-install-recommends \
     runit \
     initramfs-tools \
     plymouth \
-    plymouth-theme-spinner \
+    plymouth-themes \
     xserver-xorg \
     xserver-xorg-video-intel \
     xserver-xorg-video-fbdev \
@@ -147,7 +148,6 @@ apt install -y --no-install-recommends \
     pcmanfm-qt \
     alacritty \
     firefox-esr \
-    firefox-esr-l10n-en-us \
     featherpad \
     xarchiver \
     ristretto \
@@ -169,22 +169,18 @@ apt install -y --no-install-recommends \
     network-manager-openvpn-gnome \
     wireguard-tools \
     zram-tools \
-    bfq-iosched \
     clipit \
     flameshot \
     baobab \
     synaptic \
-    update-manager \
     fonts-jetbrains-mono \
     fonts-inter \
     papirus-icon-theme \
     bibata-cursor-theme \
-    plymouth-theme-spinner \
     lightdm \
     lightdm-gtk-greeter \
     zram-tools \
-    intel-microcode \
-    linux-image-antix.1-amd64
+    intel-microcode
 
 apt purge -y \
     rox-filer \
