@@ -320,29 +320,29 @@ rm squashfs-root/chroot-customize.sh
 echo -e "${BLUE}=== Step 4: Apply Theme & Configs ===${NC}"
 
 mkdir -p squashfs-root/usr/share/icewm/themes/OMNIS
-cp -r "$PROJECT_ROOT/../branding/themes/omnis/"* squashfs-root/usr/share/icewm/themes/OMNIS/
+cp -r "$PROJECT_ROOT/branding/themes/omnis/"* squashfs-root/usr/share/icewm/themes/OMNIS/
 
-cp "$PROJECT_ROOT/../desktop/icewm/preferences" squashfs-root/etc/icewm/
-cp "$PROJECT_ROOT/../desktop/icewm/toolbar" squashfs-root/etc/icewm/
-cp "$PROJECT_ROOT/../desktop/icewm/menu" squashfs-root/etc/icewm/
-cp "$PROJECT_ROOT/../desktop/icewm/keys" squashfs-root/etc/icewm/
-cp "$PROJECT_ROOT/../desktop/icewm/winoptions" squashfs-root/etc/icewm/
+cp "$PROJECT_ROOT/desktop/icewm/preferences" squashfs-root/etc/icewm/
+cp "$PROJECT_ROOT/desktop/icewm/toolbar" squashfs-root/etc/icewm/
+cp "$PROJECT_ROOT/desktop/icewm/menu" squashfs-root/etc/icewm/
+cp "$PROJECT_ROOT/desktop/icewm/keys" squashfs-root/etc/icewm/
+cp "$PROJECT_ROOT/desktop/icewm/winoptions" squashfs-root/etc/icewm/
 
 mkdir -p squashfs-root/etc/skel/.icewm
-cp "$PROJECT_ROOT/../desktop/icewm/preferences" squashfs-root/etc/skel/.icewm/
-cp "$PROJECT_ROOT/../desktop/icewm/toolbar" squashfs-root/etc/skel/.icewm/
-cp "$PROJECT_ROOT/../desktop/icewm/menu" squashfs-root/etc/skel/.icewm/
-cp "$PROJECT_ROOT/../desktop/icewm/keys" squashfs-root/etc/skel/.icewm/
-cp "$PROJECT_ROOT/../desktop/icewm/winoptions" squashfs-root/etc/skel/.icewm/
+cp "$PROJECT_ROOT/desktop/icewm/preferences" squashfs-root/etc/skel/.icewm/
+cp "$PROJECT_ROOT/desktop/icewm/toolbar" squashfs-root/etc/skel/.icewm/
+cp "$PROJECT_ROOT/desktop/icewm/menu" squashfs-root/etc/skel/.icewm/
+cp "$PROJECT_ROOT/desktop/icewm/keys" squashfs-root/etc/skel/.icewm/
+cp "$PROJECT_ROOT/desktop/icewm/winoptions" squashfs-root/etc/skel/.icewm/
 
-cp "$PROJECT_ROOT/../desktop/terminal/alacritty.yml" squashfs-root/etc/alacritty.yml
+cp "$PROJECT_ROOT/desktop/terminal/alacritty.yml" squashfs-root/etc/alacritty.yml
 mkdir -p squashfs-root/etc/skel/.config/alacritty
-cp "$PROJECT_ROOT/../desktop/terminal/alacritty.yml" squashfs-root/etc/skel/.config/alacritty/alacritty.yml
+cp "$PROJECT_ROOT/desktop/terminal/alacritty.yml" squashfs-root/etc/skel/.config/alacritty/alacritty.yml
 
 mkdir -p squashfs-root/usr/share/rofi/themes
-cp "$PROJECT_ROOT/../desktop/launcher/rofi.rasi" squashfs-root/usr/share/rofi/themes/OMNIS.rasi
+cp "$PROJECT_ROOT/desktop/launcher/rofi.rasi" squashfs-root/usr/share/rofi/themes/OMNIS.rasi
 mkdir -p squashfs-root/etc/skel/.config/rofi
-cp "$PROJECT_ROOT/../desktop/launcher/rofi.rasi" squashfs-root/etc/skel/.config/rofi/OMNIS.rasi
+cp "$PROJECT_ROOT/desktop/launcher/rofi.rasi" squashfs-root/etc/skel/.config/rofi/OMNIS.rasi
 
 mkdir -p squashfs-root/etc/dunst
 cat > squashfs-root/etc/dunst/dunstrc << 'DUNST_EOF'
