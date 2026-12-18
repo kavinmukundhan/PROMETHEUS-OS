@@ -100,17 +100,26 @@ deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free
 deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware
 APT_EOF
 
-# Try to download antiX key from working mirror
-KEY_PATH="/usr/share/keyrings/antix-archive-keyring.gpg"
-if wget -qO "$KEY_PATH" https://la.mxrepo.com/antix/key.gpg 2>/dev/null; then
-    echo "DEBUG: Downloaded antiX key from la.mxrepo.com"
-elif wget -qO "$KEY_PATH" https://iso.mxrepo.com/antix/key.gpg 2>/dev/null; then
-    echo "DEBUG: Downloaded antiX key from iso.mxrepo.com (fallback)"
+# Use existing antiX key from base system (avoids conflicts)
+if [ -f /etc/apt/keyrings/antix-archive-keyring.gpg ]; then
+    KEY_PATH="/etc/apt/keyrings/antix-archive-keyring.gpg"
+    echo "DEBUG: Using existing antiX key at $KEY_PATH"
+elif [ -f /usr/share/keyrings/antix-archive-keyring.gpg ]; then
+    KEY_PATH="/usr/share/keyrings/antix-archive-keyring.gpg"
+    echo "DEBUG: Using existing antiX key at $KEY_PATH"
 else
-    echo "DEBUG: Network download failed, copying from host..."
-    cp /mnt/shared/antix-archive-keyring.gpg "$KEY_PATH" 2>/dev/null || {
-        echo "DEBUG: No key available, proceeding without antiX repo"
-    }
+    # Try to download antiX key from working mirror
+    KEY_PATH="/usr/share/keyrings/antix-archive-keyring.gpg"
+    if wget -qO "$KEY_PATH" https://la.mxrepo.com/antix/key.gpg 2>/dev/null; then
+        echo "DEBUG: Downloaded antiX key from la.mxrepo.com"
+    elif wget -qO "$KEY_PATH" https://iso.mxrepo.com/antix/key.gpg 2>/dev/null; then
+        echo "DEBUG: Downloaded antiX key from iso.mxrepo.com (fallback)"
+    else
+        echo "DEBUG: Network download failed, copying from host..."
+        cp /mnt/shared/antix-archive-keyring.gpg "$KEY_PATH" 2>/dev/null || {
+            echo "DEBUG: No key available, proceeding without antiX repo"
+        }
+    fi
 fi
 
 if [ -f "$KEY_PATH" ]; then
