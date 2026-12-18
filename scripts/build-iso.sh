@@ -129,9 +129,18 @@ fi
 
 apt update
 
+# First install kernel to get the right version
 apt install -y --no-install-recommends \
+    linux-image-antix.1-amd64 \
+    linux-headers-antix.1-amd64 \
+    || apt install -y --no-install-recommends \
     linux-image-antix \
     linux-headers-antix \
+    || apt install -y --no-install-recommends \
+    linux-image-6.1.0-antix.1-amd64 \
+    linux-headers-6.1.0-antix.1-amd64
+
+apt install -y --no-install-recommends \
     firmware-linux \
     firmware-linux-nonfree \
     intel-microcode \
