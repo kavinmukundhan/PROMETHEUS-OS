@@ -138,8 +138,6 @@ apt install -y --no-install-recommends \
     sysvinit-core \
     runit \
     initramfs-tools \
-    plymouth \
-    plymouth-themes \
     xserver-xorg \
     xserver-xorg-video-intel \
     xserver-xorg-video-fbdev \
