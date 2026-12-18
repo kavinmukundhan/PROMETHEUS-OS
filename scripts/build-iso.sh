@@ -87,9 +87,11 @@ echo -e "${BLUE}=== Step 3: Customize System (Chroot) ===${NC}"
 cat > squashfs-root/chroot-customize.sh << 'CHROOT_EOF'
 #!/bin/bash
 set -euo pipefail
+set -x
 
 export DEBIAN_FRONTEND=noninteractive
 
+echo "DEBUG: Starting chroot customization"
 echo "omnis" > /etc/hostname
 
 cat > /etc/apt/sources.list << 'APT_EOF'
