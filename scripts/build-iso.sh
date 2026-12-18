@@ -98,7 +98,7 @@ deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free
 deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware
 APT_EOF
 
-wget -qO- https://iso.mxrepo.com/antix/key.gpg | gpg --dearmor -o /usr/share/keyrings/antix-archive-keyring.gpg
+wget -qO /usr/share/keyrings/antix-archive-keyring.gpg https://iso.mxrepo.com/antix/key.gpg
 echo "deb [signed-by=/usr/share/keyrings/antix-archive-keyring.gpg] http://iso.mxrepo.com/antix/bookworm bookworm main" >> /etc/apt/sources.list
 
 apt update
