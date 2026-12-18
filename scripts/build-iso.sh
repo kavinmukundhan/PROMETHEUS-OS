@@ -7,16 +7,29 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-PROJECT_ROOT="/home/runner/work/PROMETHEUS-OS/PROMETHEUS-OS/build-assets"
+# Dynamic project root determination
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUILD_DIR="$PROJECT_ROOT/build"
 RELEASE_DIR="$PROJECT_ROOT/release"
-ASSETS_DIR="/home/runner/work/PROMETHEUS-OS/PROMETHEUS-OS/assets"
+ASSETS_DIR="$PROJECT_ROOT/assets"
 
 ANTIX_ISO="$ASSETS_DIR/antiX-23.2_x64-full.iso"
 TIMESTAMP=$(date +%Y%m%d)
 VERSION="1.0.0"
 ISO_NAME="OMNIS-os-${VERSION}-${TIMESTAMP}-amd64.iso"
 OUTPUT_ISO="$RELEASE_DIR/${ISO_NAME}"
+
+# Cleanup trap for chroot mounts
+cleanup() {
+    echo -e "${YELLOW}Cleaning up mounts...${NC}"
+    umount -l squashfs-root/dev/pts 2>/dev/null || true
+    umount -l squashfs-root/dev 2>/dev/null || true
+    umount -l squashfs-root/proc 2>/dev/null || true
+    umount -l squashfs-root/sys 2>/dev/null || true
+    umount -l squashfs-root/run 2>/dev/null || true
+}
+trap cleanup EXIT
 
 echo -e "${BLUE}=== OMNIS OS ISO Build ===${NC}"
 echo "Version: $VERSION"
@@ -72,6 +85,7 @@ echo -e "${GREEN}✓ Base system extracted${NC}"
 echo -e "${BLUE}=== Step 2: Prepare Chroot ===${NC}"
 
 mount --bind /dev squashfs-root/dev
+mount --bind /dev/pts squashfs-root/dev/pts
 mount --bind /proc squashfs-root/proc
 mount --bind /sys squashfs-root/sys
 mount --bind /run squashfs-root/run
@@ -101,22 +115,24 @@ deb http://security.debian.org/debian-security bookworm-security main contrib no
 APT_EOF
 
 # antiX repo already exists in /etc/apt/sources.list.d/antix.list from base system
-# Use it as-is (already has correct key). Just update.
-apt update
+# Use it as-is (already has correct key).
+
+# Hold kernel packages to prevent version skew (critical for boot)
+apt-mark hold linux-image-amd64 linux-headers-amd64 linux-libc-dev 2>/dev/null || true
 
 # Fix hash sum mismatches by using --fix-missing and retrying
-for i in 1 2 3; do
+for i in 1 2 3 4 5; do
     apt update && break || {
-        echo "DEBUG: apt update failed, attempt $i/3 - cleaning and retrying"
+        echo "DEBUG: apt update failed, attempt $i/5 - cleaning and retrying"
         rm -rf /var/lib/apt/lists/*
         mkdir -p /var/lib/apt/lists/partial
-        sleep 2
+        sleep 3
     }
 done
 
 # Kernel is already in the base antiX squashfs - skip reinstall
-# Just install additional packages we need
 # Install packages with --fix-missing to handle hash sum mismatches
+# Exclude packages with known hash mismatches from la.mxrepo.com
 apt install -y --no-install-recommends --fix-missing \
     firmware-linux \
     firmware-linux-nonfree \
@@ -143,14 +159,12 @@ apt install -y --no-install-recommends --fix-missing \
     dunst \
     htop \
     btop \
-    hardinfo \
     pavucontrol-qt \
     pulseaudio \
     pulseaudio-utils \
     alsa-utils \
     network-manager-gnome \
     nm-tray \
-    network-manager-openvpn-gnome \
     wireguard-tools \
     zram-tools \
     clipit \
@@ -182,8 +196,9 @@ apt purge -y \
 apt autoremove -y
 apt clean
 
-for svc in bluetooth cups avahi-daemon ModemManager modemmanager pppd-dns saned speech-dispatcher; do
-    systemctl disable "$svc" 2>/dev/null || true
+# Disable services using sysvinit (antiX uses sysvinit, not systemd)
+for svc in bluetooth cups avahi-daemon modemmanager pppd-dns saned speech-dispatcher; do
+    update-rc.d -f "$svc" remove 2>/dev/null || true
 done
 
 cat > /etc/default/zramswap << 'ZRAM_EOF'
@@ -192,7 +207,8 @@ ZRAM_PRIORITY=100
 ZRAM_ALGO=zstd
 ZRAM_STREAMS=4
 ZRAM_EOF
-systemctl enable zramswap 2>/dev/null || true
+# Enable zramswap via sysvinit
+update-rc.d zramswap enable 2>/dev/null || true
 
 cat > /etc/sysctl.d/99-prometheus-swap.conf << 'SYSCTL_EOF'
 vm.swappiness = 10
@@ -229,27 +245,8 @@ Acquire::CompressionTypes::Order:: "xz";
 Acquire::CompressionTypes::Order:: "bz2";
 APT_EOF
 
-mkdir -p /etc/systemd/journald.conf.d
-cat > /etc/systemd/journald.conf.d/prometheus.conf << 'JOURNALD_EOF'
-[Journal]
-Storage=persistent
-Compress=yes
-CompressLevel=6
-SystemMaxUse=100M
-SystemKeepFree=200M
-SystemMaxFileSize=25M
-RuntimeMaxUse=50M
-RuntimeKeepFree=100M
-RuntimeMaxFileSize=10M
-MaxRetentionSec=2week
-MaxFileSec=1week
-ForwardToSyslog=no
-ForwardToKMsg=no
-ForwardToConsole=no
-ForwardToWall=no
-SyncIntervalSec=60
-JOURNALD_EOF
-
+# antiX uses sysvinit + runit, not systemd
+# Configure log rotation for sysvinit systems
 cat > /etc/logrotate.d/prometheus << 'LOGROTATE_EOF'
 /var/log/syslog
 /var/log/auth.log
@@ -265,7 +262,7 @@ cat > /etc/logrotate.d/prometheus << 'LOGROTATE_EOF'
     delaycompress
     sharedscripts
     postrotate
-        /usr/lib/rsyslog/rsyslog-rotate
+        /etc/init.d/rsyslog reload > /dev/null 2>&1 || true
     endscript
 }
 LOGROTATE_EOF
@@ -458,7 +455,7 @@ echo -e "${GREEN}✓ Theme & configs applied${NC}"
 
 echo -e "${BLUE}=== Step 5: Cleanup Chroot ===${NC}"
 
-umount squashfs-root/dev squashfs-root/proc squashfs-root/sys squashfs-root/run 2>/dev/null || true
+umount squashfs-root/dev/pts squashfs-root/dev squashfs-root/proc squashfs-root/sys squashfs-root/run 2>/dev/null || true
 
 rm -f squashfs-root/chroot-customize.sh
 
