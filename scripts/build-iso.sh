@@ -101,37 +101,23 @@ deb http://security.debian.org/debian-security bookworm-security main contrib no
 APT_EOF
 
 # antiX repo already exists in /etc/apt/sources.list.d/antix.list from base system
-# Just ensure the key is correct
-if [ -f /etc/apt/keyrings/antix-archive-keyring.gpg ]; then
-    KEY_PATH="/etc/apt/keyrings/antix-archive-keyring.gpg"
-    echo "DEBUG: Using existing antiX key at $KEY_PATH"
-elif [ -f /usr/share/keyrings/antix-archive-keyring.gpg ]; then
-    KEY_PATH="/usr/share/keyrings/antix-archive-keyring.gpg"
-    echo "DEBUG: Using existing antiX key at $KEY_PATH"
-else
-    # Try to download antiX key from working mirror
-    KEY_PATH="/usr/share/keyrings/antix-archive-keyring.gpg"
-    if wget -qO "$KEY_PATH" https://la.mxrepo.com/antix/key.gpg 2>/dev/null; then
-        echo "DEBUG: Downloaded antiX key from la.mxrepo.com"
-    elif wget -qO "$KEY_PATH" https://iso.mxrepo.com/antix/key.gpg 2>/dev/null; then
-        echo "DEBUG: Downloaded antiX key from iso.mxrepo.com (fallback)"
-    else
-        echo "DEBUG: Network download failed, copying from host..."
-        cp /mnt/shared/antix-archive-keyring.gpg "$KEY_PATH" 2>/dev/null || {
-            echo "DEBUG: No key available, proceeding without antiX repo"
-        }
-    fi
-fi
-
-if [ -f "$KEY_PATH" ]; then
-    echo "deb [signed-by=$KEY_PATH] http://la.mxrepo.com/antix/bookworm bookworm main nonfree nosystemd" >> /etc/apt/sources.list
-fi
-
+# Use it as-is (already has correct key). Just update.
 apt update
+
+# Fix hash sum mismatches by using --fix-missing and retrying
+for i in 1 2 3; do
+    apt update && break || {
+        echo "DEBUG: apt update failed, attempt $i/3 - cleaning and retrying"
+        rm -rf /var/lib/apt/lists/*
+        mkdir -p /var/lib/apt/lists/partial
+        sleep 2
+    }
+done
 
 # Kernel is already in the base antiX squashfs - skip reinstall
 # Just install additional packages we need
-apt install -y --no-install-recommends \
+# Install packages with --fix-missing to handle hash sum mismatches
+apt install -y --no-install-recommends --fix-missing \
     firmware-linux \
     firmware-linux-nonfree \
     intel-microcode \
@@ -300,7 +286,7 @@ cat > /etc/modprobe.d/i915-baytrail.conf << 'I915_EOF'
 options i915 enable_rc6=0 enable_fbc=0 semaphores=1
 I915_EOF
 
-plymouth-set-default-theme spinner 2>/dev/null || true
+# Skip plymouth - depends on systemd, antiX uses sysvinit
 
 apt clean
 rm -rf /var/lib/apt/lists/*
@@ -466,8 +452,6 @@ clock-format = %H:%M  %a %d %b
 indicators = ~host;~spacer;~clock;~spacer;~session;~a11y;~power
 LIGHTDM_EOF
 
-plymouth-set-default-theme spinner 2>/dev/null || true
-
 echo 'Theme="OMNIS"' > squashfs-root/etc/icewm/theme
 
 echo -e "${GREEN}✓ Theme & configs applied${NC}"
@@ -515,6 +499,7 @@ OUTPUT_ISO="$RELEASE_DIR/${ISO_NAME}"
 
 echo "Building ISO: $ISO_NAME"
 
+# Legacy BIOS boot only (target: ASUS X553MA with Legacy BIOS)
 xorriso -as mkisofs \
     -iso-level 3 \
     -full-iso9660-filenames \
@@ -523,11 +508,9 @@ xorriso -as mkisofs \
     -preparer "Built on $(date)" \
     -J -joliet-long -rational-rock \
     -output "$OUTPUT_ISO" \
-    -eltorito-boot boot/grub/efi.img \
+    -eltorito-boot boot/grub/i386-pc/eltorito.img \
     -no-emul-boot -boot-load-size 4 -boot-info-table \
     --eltorito-catalog boot/grub/boot.cat \
-    --grub2-boot-info \
-    --grub2-mbr /usr/lib/grub/i386-pc/boot_hybrid.img \
     -partition_offset 16 \
     -m ".git" -m ".gitignore" \
     iso/
