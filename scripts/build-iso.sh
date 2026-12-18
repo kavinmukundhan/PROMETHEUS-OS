@@ -100,8 +100,19 @@ deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free
 deb http://security.debian.org/debian-security bookworm-security main contrib non-free non-free-firmware
 APT_EOF
 
-wget -qO /usr/share/keyrings/antix-archive-keyring.gpg https://iso.mxrepo.com/antix/key.gpg
-echo "deb [signed-by=/usr/share/keyrings/antix-archive-keyring.gpg] http://iso.mxrepo.com/antix/bookworm bookworm main" >> /etc/apt/sources.list
+# Try to download antiX key, fallback to copying from host if network fails
+if wget -qO /usr/share/keyrings/antix-archive-keyring.gpg https://iso.mxrepo.com/antix/key.gpg 2>/dev/null; then
+    echo "DEBUG: Downloaded antiX key from network"
+else
+    echo "DEBUG: Network download failed, copying from host..."
+    cp /mnt/shared/antix-archive-keyring.gpg /usr/share/keyrings/antix-archive-keyring.gpg 2>/dev/null || {
+        echo "DEBUG: No key available, proceeding without antiX repo"
+    }
+fi
+
+if [ -f /usr/share/keyrings/antix-archive-keyring.gpg ]; then
+    echo "deb [signed-by=/usr/share/keyrings/antix-archive-keyring.gpg] http://iso.mxrepo.com/antix/bookworm bookworm main" >> /etc/apt/sources.list
+fi
 
 apt update
 

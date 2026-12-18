@@ -72,6 +72,8 @@ jobs:
           cp -r config build-assets/
           cp scripts/build-iso.sh build-assets/
           chmod +x build-assets/build-iso.sh
+          # Download antiX key for chroot fallback
+          wget -qO build-assets/antix-archive-keyring.gpg https://iso.mxrepo.com/antix/key.gpg || echo "Key download failed, will proceed without"
 
       - name: Run build script
         run: |
