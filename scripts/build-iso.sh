@@ -75,6 +75,9 @@ mount --bind /dev squashfs-root/dev
 mount --bind /proc squashfs-root/proc
 mount --bind /sys squashfs-root/sys
 mount --bind /run squashfs-root/run
+
+# Handle dangling resolv.conf symlink
+rm -f squashfs-root/etc/resolv.conf
 cp /etc/resolv.conf squashfs-root/etc/resolv.conf
 
 echo -e "${GREEN}✓ Chroot prepared${NC}"
