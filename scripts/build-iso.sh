@@ -101,19 +101,20 @@ deb http://security.debian.org/debian-security bookworm-security main contrib no
 APT_EOF
 
 # Try to download antiX key from working mirror
-if wget -qO /usr/share/keyrings/antix-archive-keyring.gpg https://la.mxrepo.com/antix/key.gpg 2>/dev/null; then
+KEY_PATH="/usr/share/keyrings/antix-archive-keyring.gpg"
+if wget -qO "$KEY_PATH" https://la.mxrepo.com/antix/key.gpg 2>/dev/null; then
     echo "DEBUG: Downloaded antiX key from la.mxrepo.com"
-elif wget -qO /usr/share/keyrings/antix-archive-keyring.gpg https://iso.mxrepo.com/antix/key.gpg 2>/dev/null; then
+elif wget -qO "$KEY_PATH" https://iso.mxrepo.com/antix/key.gpg 2>/dev/null; then
     echo "DEBUG: Downloaded antiX key from iso.mxrepo.com (fallback)"
 else
     echo "DEBUG: Network download failed, copying from host..."
-    cp /mnt/shared/antix-archive-keyring.gpg /usr/share/keyrings/antix-archive-keyring.gpg 2>/dev/null || {
+    cp /mnt/shared/antix-archive-keyring.gpg "$KEY_PATH" 2>/dev/null || {
         echo "DEBUG: No key available, proceeding without antiX repo"
     }
 fi
 
-if [ -f /usr/share/keyrings/antix-archive-keyring.gpg ]; then
-    echo "deb [signed-by=/usr/share/keyrings/antix-archive-keyring.gpg] http://la.mxrepo.com/antix/bookworm bookworm main" >> /etc/apt/sources.list
+if [ -f "$KEY_PATH" ]; then
+    echo "deb [signed-by=$KEY_PATH] http://la.mxrepo.com/antix/bookworm bookworm main" >> /etc/apt/sources.list
 fi
 
 apt update
