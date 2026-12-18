@@ -303,7 +303,10 @@ CHROOT_EOF
 chmod +x squashfs-root/chroot-customize.sh
 
 echo "Entering chroot for customization..."
-chroot squashfs-root /chroot-customize.sh
+chroot squashfs-root /chroot-customize.sh || {
+    echo -e "${RED}Chroot customization failed with exit code $?${NC}"
+    exit 1
+}
 
 rm squashfs-root/chroot-customize.sh
 
