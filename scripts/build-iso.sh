@@ -509,6 +509,8 @@ VERSION="1.0.0"
 ISO_NAME="OMNIS-os-1.0.0-${TIMESTAMP}-amd64.iso"
 OUTPUT_ISO="$RELEASE_DIR/${ISO_NAME}"
 
+mkdir -p "$RELEASE_DIR"
+
 echo "Building ISO: $ISO_NAME"
 
 # Legacy BIOS boot only (target: ASUS X553MA with Legacy BIOS)
