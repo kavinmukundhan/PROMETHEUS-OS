@@ -85,7 +85,7 @@ jobs:
           ISO_FILE=$(ls release/OMNIS-os-*.iso | head -1)
           echo "ISO: $ISO_FILE"
           echo "Size: $(du -h "$ISO_FILE" | cut -f1)"
-          sha256sum "$ISO_FILE" | tee release/SHA256SUMS
+          sudo sha256sum "$ISO_FILE" | tee release/SHA256SUMS
 
       - name: Upload ISO as artifact
         uses: actions/upload-artifact@v4
