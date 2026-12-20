@@ -140,7 +140,7 @@ jobs:
           python3 tests/performance/boot-measure.py \
             --iso "$(ls iso/*.iso | head -1)" \
             --mode "${{ matrix.mode }}" \
-            --mem 2048 --limit-mb 512 --fail-over-limit \
+            --mem 2048 --limit-mb 400 --fail-over-limit \
             --timeout 1500 \
             --out boot-test-out
 

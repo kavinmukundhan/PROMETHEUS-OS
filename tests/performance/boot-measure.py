@@ -164,7 +164,7 @@ def main():
     ap.add_argument("--mode", choices=["usb", "cd", "none"], default="usb")
     ap.add_argument("--out", default="boot-test-out")
     ap.add_argument("--mem", type=int, default=2048, help="guest RAM in MiB")
-    ap.add_argument("--limit-mb", type=float, default=512, help="idle-RAM goal")
+    ap.add_argument("--limit-mb", type=float, default=400, help="idle-RAM goal: <400 MiB is the OMNIS spec")
     ap.add_argument("--fail-over-limit", action="store_true")
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--min-settle", type=int, default=90)
