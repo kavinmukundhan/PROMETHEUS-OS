@@ -61,7 +61,12 @@ jobs:
         run: |
           mkdir -p assets
           echo "Downloading antiX ISO..."
-          wget -q --show-progress -O assets/${{ env.ANTIX_ISO_NAME }} "${{ env.ANTIX_ISO_URL }}"
+          curl --fail --location \
+            --retry 5 --retry-all-errors --retry-delay 5 \
+            --connect-timeout 30 \
+            --output "assets/${{ env.ANTIX_ISO_NAME }}" \
+            "${{ env.ANTIX_ISO_URL }}"
+          test -s "assets/${{ env.ANTIX_ISO_NAME }}"
           echo "Download complete"
 
       - name: Prepare build assets
