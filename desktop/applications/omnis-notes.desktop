@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OMNIS Notes
+Comment=Write and organize notes
+Exec=omnis-notes
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;
+StartupNotify=true

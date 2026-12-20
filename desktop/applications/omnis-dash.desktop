@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OMNIS Dashboard
+Comment=Launch OMNIS applications and system tools
+Exec=omnis-dash
+Icon=omnis-logo
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true

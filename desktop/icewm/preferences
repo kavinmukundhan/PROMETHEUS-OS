@@ -108,7 +108,7 @@ QuickSwitchY=center
 # ============================================================
 # TOOLBAR
 # ============================================================
-ToolbarShow=0
+ToolbarShow=1
 ToolbarAutoHide=0
 ToolbarPosition=BottomCenter
 ToolbarClock=0

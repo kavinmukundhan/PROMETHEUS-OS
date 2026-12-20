@@ -1,102 +1,49 @@
-﻿# OMNIS OS — IceWM Application Menu
-
-# ============================================================
-# MENU STRUCTURE
-# ============================================================
-# Format: prog "Name" "icon" "command"
-# separator
-# menu "Submenu" "icon" { ... }
-
-# --- FAVORITES ---
+﻿# OMNIS OS application menu
+prog "OMNIS launcher" "omnis-logo" rofi -show drun -theme OMNIS
+separator
 prog "Terminal" "utilities-terminal" alacritty
 prog "File Manager" "system-file-manager" pcmanfm-qt
 prog "Web Browser" "web-browser" firefox-esr
 prog "Text Editor" "text-editor" featherpad
-prog "Dashboard" "applications-accessories" omnis-dash
 separator
-
-# --- OMNIS APPS ---
-menu "OMNIS Apps" "applications-other" {
+menu "OMNIS Apps" "omnis-logo" {
+    prog "Dashboard" "omnis-logo" omnis-dash
     prog "Audio Player" "audio-x-generic" omnis-audio
-    prog "Image Viewer" "image-x-generic" omnis-image
-    prog "Document Viewer" "applications-office" omnis-docs
     prog "Calculator" "accessories-calculator" omnis-calc
-    prog "Notes" "note" omnis-notes
+    prog "Control Center" "preferences-system" omnis-control
+    prog "Documents" "accessories-document-viewer" omnis-docs
+    prog "Image Viewer" "image-x-generic" omnis-image
     prog "Device Link" "network-workgroup" omnis-link
-    prog "Quick Settings" "preferences-system" omnis-control
     prog "System Monitor" "utilities-system-monitor" omnis-monitor
+    prog "Notes" "accessories-text-editor" omnis-notes
     prog "Optimize" "system-run" omnis-optimize
 }
-separator
-
-# --- APPLICATIONS ---
 menu "Applications" "applications-other" {
     menu "Accessories" "applications-accessories" {
-        prog "Calculator" "accessories-calculator" qalculate-gtk
+        prog "Calculator" "accessories-calculator" galculator
         prog "Archive Manager" "package-archive" xarchiver
-        prog "Clipboard" "edit-copy" clipit
         prog "Screenshot" "accessories-screenshot" flameshot gui
     }
     menu "Graphics" "applications-graphics" {
-        prog "Ristretto" "image-viewer" ristretto
+        prog "Image Viewer" "image-viewer" ristretto
     }
     menu "Internet" "applications-internet" {
         prog "Firefox ESR" "web-browser" firefox-esr
-    }
-    menu "Office" "applications-office" {
-        prog "LibreOffice Writer" "libreoffice-writer" libreoffice --writer
-        prog "LibreOffice Calc" "libreoffice-calc" libreoffice --calc
-        prog "PDF Viewer" "application-pdf" qpdfview
     }
     menu "Multimedia" "applications-multimedia" {
         prog "MPV Player" "media-playback-start" mpv
         prog "Audio Control" "audio-volume-high" pavucontrol-qt
     }
-    menu "System Tools" "applications-system" {
-        prog "File Manager" "system-file-manager" pcmanfm-qt
-        prog "Task Manager" "utilities-system-monitor" btop
+    menu "Office" "applications-office" {
+        prog "PDF Viewer" "application-pdf" qpdfview
+    }
+    menu "System" "applications-system" {
+        prog "Task Manager" "utilities-system-monitor" alacritty -e btop
         prog "Disk Usage" "drive-harddisk" baobab
-        prog "System Info" "dialog-information" hardinfo
+        prog "Package Manager" "system-software-install" synaptic
     }
 }
-
-# --- SETTINGS ---
-menu "Settings" "preferences-system" {
-    prog "Appearance" "preferences-desktop-theme" lxqt-config-appearance
-    prog "Desktop" "preferences-desktop" pcmanfm-qt --desktop-pref=0
-    prog "Keyboard" "preferences-desktop-keyboard" lxqt-config-input
-    prog "Mouse" "preferences-desktop-mouse" lxqt-config-input
-    prog "Monitor" "preferences-desktop-display" lxqt-config-monitor
-    prog "Network" "preferences-system-network" nm-connection-editor
-    prog "Audio" "preferences-sound" pavucontrol-qt
-    prog "Power" "preferences-system-power" lxqt-config-powermanagement
-    prog "Session" "preferences-system-session" lxqt-config-session
-    separator
-    prog "IceWM Theme" "preferences-desktop-theme" icewm-theme-selector
-}
-
-# --- SYSTEM ---
-menu "System" "applications-system" {
-    prog "Package Manager" "system-software-install" synaptic
-    prog "Software Update" "system-software-update" update-manager
-    prog "Terminal (Root)" "utilities-terminal" alacritty -e sudo -s
-    prog "File Manager (Root)" "system-file-manager" pkexec pcmanfm-qt
-    separator
-    prog "System Monitor" "utilities-system-monitor" btop
-    prog "Disk Analyzer" "drive-harddisk" baobab
-    prog "Hardware Info" "dialog-information" hardinfo
-}
-
-# --- POWER ---
-menu "Power" "system-shutdown" {
-    prog "Lock Screen" "system-lock-screen" xflock4
-    prog "Suspend" "system-suspend" systemctl suspend
-    prog "Hibernate" "system-hibernate" systemctl hibernate
-    separator
-    prog "Reboot" "system-reboot" systemctl reboot
-    prog "Shutdown" "system-shutdown" systemctl poweroff
-}
-
-# ============================================================
-# END OF MENU
-# ============================================================
+separator
+prog "About OMNIS" "omnis-logo" alacritty -e sh -c 'printf "OMNIS OS 1.0\\nThe art of essential.\\n\\nPress Enter to close."; read _'
+prog "Run command" "system-run" rofi -show run -theme OMNIS
+prog "Log out" "system-log-out" icewm-session --logout

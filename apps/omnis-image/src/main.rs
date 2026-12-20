@@ -9,7 +9,7 @@ use glib::{clone, subclass::Signal};
 use gtk4::prelude::*;
 use gtk4::{
     Application, ApplicationWindow, Box as GtkBox, Button, GestureClick,
-    Label, Orientation, Picture, ScrolledWindow, Separator, FileDialog,
+    Label, Orientation, Picture, ScrolledWindow, Separator, FileChooserNative, FileChooserAction,
     DropTarget, gdk,
 };
 use gdk_pixbuf::Pixbuf;
@@ -70,7 +70,6 @@ impl OmnisImageWindow {
 
         // Header
         let header = gtk4::HeaderBar::new();
-        header.set_show_title_buttons(true);
         header.add_css_class("headerbar");
 
         let title = Label::new(Some("OMNIS Image"));
@@ -237,11 +236,15 @@ impl OmnisImageWindow {
     }
 
     fn open_file_dialog(&self) {
-        let dialog = FileDialog::new();
-        dialog.set_title("Open Image");
-        let filters = gio::ListStore::new(gtk4::FileFilter::static_type());
+        let dialog = FileChooserNative::new(
+            Some("Open Image"),
+            Some(self),
+            FileChooserAction::Open,
+            Some("Open"),
+            Some("Cancel"),
+        );
         let filter = gtk4::FileFilter::new();
-        filter.set_name("Images");
+        filter.set_name(Some("Images"));
         filter.add_mime_type("image/png");
         filter.add_mime_type("image/jpeg");
         filter.add_mime_type("image/webp");
@@ -249,16 +252,17 @@ impl OmnisImageWindow {
         filter.add_mime_type("image/tiff");
         filter.add_mime_type("image/gif");
         filter.add_mime_type("image/svg+xml");
-        filters.append(&filter);
-        dialog.set_filters(Some(&filters));
+        dialog.add_filter(&filter);
 
-        dialog.open(Some(self), None, clone!(@weak self as window => move |result| {
-            if let Ok(file) = result {
-                if let Some(path) = file.path() {
+        dialog.connect_response(clone!(@weak self as window => move |dialog, response| {
+            if response == gtk4::ResponseType::Accept {
+                if let Some(path) = dialog.file().and_then(|file| file.path()) {
                     window.load_image(&path);
                 }
             }
+            dialog.hide();
         }));
+        dialog.show();
     }
 
     fn load_image(&self, path: &Path) {

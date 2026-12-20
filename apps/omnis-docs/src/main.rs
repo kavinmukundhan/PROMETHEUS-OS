@@ -66,7 +66,6 @@ impl OmnisDocsWindow {
 
         // Header
         let header = gtk4::HeaderBar::new();
-        header.set_show_title_buttons(true);
         header.add_css_class("headerbar");
 
         let title = Label::new(Some("OMNIS Docs"));
@@ -182,44 +181,48 @@ impl OmnisDocsWindow {
     }
 
     fn open_file_dialog(&self) {
-        let dialog = gtk4::FileDialog::new();
-        dialog.set_title("Open Document");
-        let filters = gio::ListStore::new(gtk4::FileFilter::static_type());
+        let dialog = gtk4::FileChooserNative::new(
+            Some("Open Document"),
+            Some(self),
+            gtk4::FileChooserAction::Open,
+            Some("Open"),
+            Some("Cancel"),
+        );
 
         let pdf_filter = gtk4::FileFilter::new();
-        pdf_filter.set_name("PDF Documents");
+        pdf_filter.set_name(Some("PDF Documents"));
         pdf_filter.add_mime_type("application/pdf");
-        filters.append(&pdf_filter);
+        dialog.add_filter(&pdf_filter);
 
         let text_filter = gtk4::FileFilter::new();
-        text_filter.set_name("Text Files");
+        text_filter.set_name(Some("Text Files"));
         text_filter.add_mime_type("text/plain");
         text_filter.add_pattern("*.txt");
         text_filter.add_pattern("*.md");
         text_filter.add_pattern("*.log");
-        filters.append(&text_filter);
+        dialog.add_filter(&text_filter);
 
         let epub_filter = gtk4::FileFilter::new();
-        epub_filter.set_name("EPUB Documents");
+        epub_filter.set_name(Some("EPUB Documents"));
         epub_filter.add_mime_type("application/epub+zip");
-        filters.append(&epub_filter);
+        dialog.add_filter(&epub_filter);
 
         let all_filter = gtk4::FileFilter::new();
-        all_filter.set_name("All Supported");
+        all_filter.set_name(Some("All Supported"));
         all_filter.add_mime_type("application/pdf");
         all_filter.add_mime_type("text/plain");
         all_filter.add_mime_type("application/epub+zip");
-        filters.append(&all_filter);
+        dialog.add_filter(&all_filter);
 
-        dialog.set_filters(Some(&filters));
-
-        dialog.open(Some(self), None, clone!(@weak self as window => move |result| {
-            if let Ok(file) = result {
-                if let Some(path) = file.path() {
+        dialog.connect_response(clone!(@weak self as window => move |dialog, response| {
+            if response == gtk4::ResponseType::Accept {
+                if let Some(path) = dialog.file().and_then(|file| file.path()) {
                     window.load_document(&path);
                 }
             }
+            dialog.hide();
         }));
+        dialog.show();
     }
 
     fn load_document(&self, path: &std::path::Path) {

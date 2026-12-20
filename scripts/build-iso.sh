@@ -13,6 +13,8 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BUILD_DIR="$PROJECT_ROOT/build"
 RELEASE_DIR="$PROJECT_ROOT/release"
 ASSETS_DIR="$PROJECT_ROOT/assets"
+APP_BIN_DIR="${OMNIS_APP_BIN_DIR:-$PROJECT_ROOT/prebuilt-apps}"
+OMNIS_APPS=(omnis-audio omnis-calc omnis-control omnis-dash omnis-docs omnis-image omnis-link omnis-monitor omnis-notes omnis-optimize)
 
 ANTIX_ISO="$ASSETS_DIR/antiX-23.2_x64-full.iso"
 TIMESTAMP=$(date +%Y%m%d)
@@ -50,7 +52,16 @@ if [ ! -f "$ANTIX_ISO" ]; then
 fi
 echo -e "${GREEN}✓ antiX ISO found${NC}"
 
-for tool in xorriso mksquashfs unsquashfs rsync; do
+for app in "${OMNIS_APPS[@]}"; do
+    if [ ! -x "$APP_BIN_DIR/$app" ]; then
+        echo -e "${RED}Missing built OMNIS app: $APP_BIN_DIR/$app${NC}"
+        echo "Build the ten apps for Debian Bookworm first and place their release binaries in prebuilt-apps/."
+        exit 1
+    fi
+done
+echo -e "${GREEN}✓ OMNIS app binaries found${NC}"
+
+for tool in xorriso mksquashfs unsquashfs rsync rsvg-convert; do
     if ! command -v $tool &> /dev/null; then
         echo -e "${RED}Missing tool: $tool${NC}"
         exit 1
@@ -157,6 +168,11 @@ apt install -y --no-install-recommends --fix-missing \
     qpdfview-ps-plugin \
     rofi \
     dunst \
+    feh \
+    tint2 \
+    conky-all \
+    galculator \
+    neofetch \
     htop \
     btop \
     pavucontrol-qt \
@@ -177,6 +193,9 @@ apt install -y --no-install-recommends --fix-missing \
     bibata-cursor-theme \
     lightdm \
     lightdm-gtk-greeter \
+    libgtk-4-1 \
+    libadwaita-1-0 \
+    libpoppler-glib8 \
     zram-tools \
     intel-microcode
 
@@ -196,10 +215,23 @@ apt purge -y \
 apt autoremove -y
 apt clean
 
-# Disable services using sysvinit (antiX uses sysvinit, not systemd)
+# Disable unnecessary services using sysvinit (antiX uses sysvinit, not systemd)
 for svc in bluetooth cups avahi-daemon modemmanager pppd-dns saned speech-dispatcher; do
     update-rc.d -f "$svc" remove 2>/dev/null || true
 done
+# Use LightDM as the graphical entry point on the rebuilt live image.
+if [ -x /etc/init.d/slim ]; then
+    update-rc.d -f slim remove 2>/dev/null || true
+fi
+if [ -x /etc/init.d/lightdm ]; then
+    update-rc.d lightdm defaults 2>/dev/null || true
+    printf '%s\n' /usr/sbin/lightdm > /etc/X11/default-display-manager
+fi
+printf '%s\n' omnis > /etc/hostname
+if [ -f /etc/os-release ]; then
+    sed -i 's/^NAME=.*/NAME="OMNIS OS"/' /etc/os-release
+    sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="OMNIS OS 1.0 (antiX 23.2)"/' /etc/os-release
+fi
 
 cat > /etc/default/zramswap << 'ZRAM_EOF'
 ZRAM_PERCENT=75
@@ -321,6 +353,19 @@ echo -e "${BLUE}=== Step 4: Apply Theme & Configs ===${NC}"
 
 # Create target directories
 mkdir -p squashfs-root/usr/share/icewm/themes/OMNIS
+mkdir -p squashfs-root/usr/share/backgrounds
+mkdir -p squashfs-root/usr/share/icons/hicolor/scalable/apps
+mkdir -p squashfs-root/usr/share/applications
+mkdir -p squashfs-root/usr/local/bin
+for app in "${OMNIS_APPS[@]}"; do
+    install -m 0755 "$APP_BIN_DIR/$app" "squashfs-root/usr/local/bin/$app"
+    APP_DEPS=$(chroot squashfs-root ldd "/usr/local/bin/$app" 2>&1 || true)
+    if grep -q "not found" <<< "$APP_DEPS"; then
+        printf '%s\n' "$APP_DEPS"
+        echo -e "${RED}Missing runtime libraries for $app${NC}"
+        exit 1
+    fi
+done
 mkdir -p squashfs-root/etc/icewm
 mkdir -p squashfs-root/etc/skel/.icewm
 mkdir -p squashfs-root/etc/skel/.config/alacritty
@@ -328,9 +373,27 @@ mkdir -p squashfs-root/usr/share/rofi/themes
 mkdir -p squashfs-root/etc/skel/.config/rofi
 mkdir -p squashfs-root/etc/dunst
 mkdir -p squashfs-root/etc/skel/.config/dunst
-mkdir -p squashfs-root/etc/xdg
+mkdir -p squashfs-root/etc/xdg/conky
+mkdir -p squashfs-root/etc/xdg/tint2
 mkdir -p squashfs-root/etc/skel/.config/picom
-mkdir -p squashfs-root/etc/lightdm
+mkdir -p squashfs-root/etc/lightdm/lightdm.conf.d
+
+# Render the vector wallpaper as a hardware-friendly PNG for feh.
+rsvg-convert --format=png --width=1600 --height=900 \
+    "$PROJECT_ROOT/branding/wallpaper.svg" \
+    > squashfs-root/usr/share/backgrounds/omnis-wallpaper.png
+cp "$PROJECT_ROOT/branding/omnis-logo.svg" \
+    squashfs-root/usr/share/icons/hicolor/scalable/apps/omnis-logo.svg
+cp "$PROJECT_ROOT/desktop/applications/"*.desktop \
+    squashfs-root/usr/share/applications/
+cp "$PROJECT_ROOT/desktop/conky/omnis.conf" squashfs-root/etc/xdg/conky/omnis.conf
+cp "$PROJECT_ROOT/desktop/conky/brand.conf" squashfs-root/etc/xdg/conky/brand.conf
+cp "$PROJECT_ROOT/desktop/session/tint2rc" squashfs-root/etc/xdg/tint2/omnis.tint2rc
+cp "$PROJECT_ROOT/desktop/session/startup" squashfs-root/usr/local/bin/omnis-session-start
+chmod 755 squashfs-root/usr/local/bin/omnis-session-start
+cp "$PROJECT_ROOT/desktop/icewm/startup" squashfs-root/etc/icewm/startup
+cp "$PROJECT_ROOT/desktop/icewm/startup" squashfs-root/etc/skel/.icewm/startup
+chmod 755 squashfs-root/etc/icewm/startup squashfs-root/etc/skel/.icewm/startup
 
 # Create dunst config FIRST
 cat > squashfs-root/etc/dunst/dunstrc << 'DUNST_EOF'
@@ -452,18 +515,28 @@ cp squashfs-root/etc/dunst/dunstrc squashfs-root/etc/skel/.config/dunst/dunstrc
 # Picom (copy after creating)
 cp squashfs-root/etc/xdg/picom.conf squashfs-root/etc/skel/.config/picom.conf
 
-# LightDM
+# LightDM: boot straight into the OMNIS desktop for the antiX live user.
 cat > squashfs-root/etc/lightdm/lightdm-gtk-greeter.conf << 'LIGHTDM_EOF'
 [greeter]
 theme-name = Adwaita-dark
 icon-theme-name = Papirus-Dark
 font-name = Inter 10
-background = #0D0D0D
+background = /usr/share/backgrounds/omnis-wallpaper.png
 panel-position = bottom
 clock-format = %H:%M  %a %d %b
 indicators = ~host;~spacer;~clock;~spacer;~session;~a11y;~power
 LIGHTDM_EOF
+cat > squashfs-root/etc/lightdm/lightdm.conf.d/50-omnis.conf << 'LIGHTDM_SESSION_EOF'
+[Seat:*]
+autologin-user=demo
+autologin-user-timeout=0
+user-session=icewm
+LIGHTDM_SESSION_EOF
+printf '%s\n' /usr/sbin/lightdm > squashfs-root/etc/X11/default-display-manager
+chroot squashfs-root update-rc.d -f slim remove 2>/dev/null || true
+chroot squashfs-root update-rc.d lightdm defaults 2>/dev/null || true
 
+# New users and the live user's IceWM session use the OMNIS theme.
 echo 'Theme="OMNIS"' > squashfs-root/etc/icewm/theme
 
 echo -e "${GREEN}✓ Theme & configs applied${NC}"

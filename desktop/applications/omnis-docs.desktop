@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OMNIS Documents
+Comment=Read PDF, text, and EPUB documents
+Exec=omnis-docs
+Icon=accessories-document-viewer
+Terminal=false
+Categories=Office;Viewer;
+StartupNotify=true

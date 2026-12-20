@@ -12,7 +12,7 @@ use gtk4::prelude::*;
 use gtk4::{
     Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, Label,
     ListBox, ListBoxRow, Orientation, Picture, Scale, ScrolledWindow,
-    Separator, FileDialog, DropTarget, gdk,
+    Separator, FileChooserNative, FileChooserAction, DropTarget, gdk,
 };
 use gstreamer::{self as gst, prelude::*};
 use gstreamer_tag as gst_tag;
@@ -108,7 +108,6 @@ impl OmnisAudioWindow {
 
         // Header
         let header = gtk4::HeaderBar::new();
-        header.set_show_title_buttons(true);
         header.add_css_class("headerbar");
 
         let title = Label::new(Some("OMNIS Audio"));
@@ -514,12 +513,16 @@ impl OmnisAudioWindow {
     }
 
     fn open_file_dialog(&self) {
-        let dialog = FileDialog::new();
-        dialog.set_title("Add Audio Files");
-        dialog.set_modal(true);
-        let filters = gio::ListStore::new(gtk4::FileFilter::static_type());
+        let dialog = FileChooserNative::new(
+            Some("Add Audio Files"),
+            Some(self),
+            FileChooserAction::Open,
+            Some("Add"),
+            Some("Cancel"),
+        );
+        dialog.set_select_multiple(true);
         let filter = gtk4::FileFilter::new();
-        filter.set_name("Audio Files");
+        filter.set_name(Some("Audio Files"));
         filter.add_mime_type("audio/mpeg");
         filter.add_mime_type("audio/flac");
         filter.add_mime_type("audio/ogg");
@@ -527,20 +530,24 @@ impl OmnisAudioWindow {
         filter.add_mime_type("audio/x-wav");
         filter.add_mime_type("audio/mp4");
         filter.add_mime_type("audio/x-m4a");
-        filters.append(&filter);
-        dialog.set_filters(Some(&filters));
+        dialog.add_filter(&filter);
 
-        dialog.open_multiple(Some(self), None, clone!(@weak self as window => move |result| {
-            if let Ok(files) = result {
-                for file in files.iter() {
-                    if let Some(path) = file.path() {
-                        if Self::is_audio_file(&path) {
-                            window.add_file(path);
+        dialog.connect_response(clone!(@weak self as window => move |dialog, response| {
+            if response == gtk4::ResponseType::Accept {
+                let files = dialog.files();
+                for index in 0..files.n_items() {
+                    if let Some(file) = files.item(index).and_then(|item| item.downcast::<gio::File>().ok()) {
+                        if let Some(path) = file.path() {
+                            if Self::is_audio_file(&path) {
+                                window.add_file(path);
+                            }
                         }
                     }
                 }
             }
+            dialog.hide();
         }));
+        dialog.show();
     }
 
     fn is_audio_file(path: &std::path::Path) -> bool {

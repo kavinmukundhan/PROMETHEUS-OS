@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OMNIS Audio
+Comment=Play and manage audio
+Exec=omnis-audio
+Icon=audio-x-generic
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupNotify=true

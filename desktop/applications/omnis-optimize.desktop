@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OMNIS Optimize
+Comment=Manage performance profiles
+Exec=omnis-optimize
+Icon=system-run
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Bring up the OMNIS wallpaper, system chrome, and reference desktop windows.
+WALLPAPER=/usr/share/backgrounds/omnis-wallpaper.png
+if [ -r "$WALLPAPER" ]; then
+    feh --no-fehbg --bg-fill "$WALLPAPER"
+fi
+sleep 1
+if command -v tint2 >/dev/null 2>&1 && ! pgrep -x tint2 >/dev/null 2>&1; then
+    tint2 -c /etc/xdg/tint2/omnis.tint2rc >/dev/null 2>&1 &
+fi
+if command -v conky >/dev/null 2>&1 && ! pgrep -f 'conky -c /etc/xdg/conky/omnis.conf' >/dev/null 2>&1; then
+    conky -c /etc/xdg/conky/omnis.conf >/dev/null 2>&1 &
+    conky -c /etc/xdg/conky/brand.conf >/dev/null 2>&1 &
+fi
+sleep 3
+if command -v alacritty >/dev/null 2>&1 && ! pgrep -x alacritty >/dev/null 2>&1; then
+    alacritty --title "demo@omnis: ~" -e sh -lc 'neofetch; exec bash -l' >/dev/null 2>&1 &
+fi
+if command -v pcmanfm-qt >/dev/null 2>&1 && ! pgrep -x pcmanfm-qt >/dev/null 2>&1; then
+    pcmanfm-qt "$HOME" >/dev/null 2>&1 &
+fi
+exit 0

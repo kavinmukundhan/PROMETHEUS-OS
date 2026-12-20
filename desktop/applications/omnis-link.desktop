@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OMNIS Link
+Comment=Connect OMNIS devices and services
+Exec=omnis-link
+Icon=network-workgroup
+Terminal=false
+Categories=Network;Utility;
+StartupNotify=true

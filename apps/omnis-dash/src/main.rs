@@ -68,7 +68,6 @@ impl OmnisDashWindow {
 
         // Header
         let header = gtk4::HeaderBar::new();
-        header.set_show_title_buttons(true);
         header.add_css_class("headerbar");
 
         let title = Label::new(Some("OMNIS"));

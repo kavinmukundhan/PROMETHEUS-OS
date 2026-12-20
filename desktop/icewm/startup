@@ -1,0 +1,3 @@
+#!/bin/sh
+# Start OMNIS session components once IceWM is ready.
+exec /usr/local/bin/omnis-session-start

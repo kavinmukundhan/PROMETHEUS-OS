@@ -1,0 +1,29 @@
+# OMNIS top status strip
+panel_monitor = all
+panel_position = top center horizontal
+panel_size = 100% 28
+panel_margin = 0 0
+panel_padding = 10 0 6
+panel_background_id = 1
+panel_layer = top
+panel_dock = 0
+panel_shrink = 0
+panel_items = S C
+
+rounded = 0
+border_width = 0
+background_color = #0D0D0D 94
+border_color = #8B0000 90
+
+systray_padding = 6 2 6
+systray_background_id = 0
+systray_sort = ascending
+systray_icon_size = 18
+systray_icon_asb = 100 0 0
+
+clock_enabled = 1
+clock_format = %H:%M  %a %d %b
+clock_font = Inter 9
+clock_font_color = #E8E8E8 100
+clock_padding = 10 0
+clock_background_id = 0

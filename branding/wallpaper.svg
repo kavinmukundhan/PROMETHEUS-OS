@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#08060a"/><stop offset=".55" stop-color="#1a090e"/><stop offset="1" stop-color="#060609"/></linearGradient>
+    <radialGradient id="moon"><stop stop-color="#ff4b52"/><stop offset=".66" stop-color="#b20e24"/><stop offset="1" stop-color="#3b0814"/></radialGradient>
+    <linearGradient id="city" x2="0" y2="1"><stop stop-color="#24121a"/><stop offset="1" stop-color="#050508"/></linearGradient>
+    <linearGradient id="cloak" x2="0" y2="1"><stop stop-color="#24202a"/><stop offset="1" stop-color="#050508"/></linearGradient>
+    <linearGradient id="rain" x2="0" y2="1"><stop stop-color="#ff303f" stop-opacity="0"/><stop offset="1" stop-color="#ff303f" stop-opacity=".7"/></linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <path d="M0 210 105 130 180 185 260 70 330 160 420 105 510 195 605 120 690 180 795 85 880 175 965 110 1060 205 1160 100 1230 188 1320 70 1420 180 1500 112 1600 190V0H0Z" fill="#100b12"/>
+  <circle cx="1010" cy="345" r="275" fill="url(#moon)"/>
+  <circle cx="1010" cy="345" r="287" fill="none" stroke="#ff3445" stroke-opacity=".46" stroke-width="4"/>
+  <path d="M795 300c98-40 205-52 311-18M785 362c135-38 283-35 423 8M846 455c122-28 230-20 333 25" fill="none" stroke="#ff9290" stroke-opacity=".13" stroke-width="3"/>
+  <g fill="#ff6a70" opacity=".65"><circle cx="191" cy="128" r="2"/><circle cx="355" cy="243" r="2"/><circle cx="548" cy="84" r="2"/><circle cx="685" cy="252" r="2"/><circle cx="1307" cy="190" r="2"/><circle cx="1451" cy="290" r="2"/><circle cx="1195" cy="78" r="2"/></g>
+  <g fill="url(#city)">
+    <path d="M0 540 80 520V405h35v115l34-20V360h56v176l32-10V430h58v140l42-18V380h48v180l50-25V330h62v252l40-20V420h56v152l50-16V470h48v112l32-22V365h74v230l46-10V405h64v210l36-18V350h49v264l43-20V430h56v188l46-30V385h72v231l50-18V450h52v150l35-22V385h66v225l37-20v-95h57v120l44-18V430h53v180l34-16V505h60v220H0Z"/>
+  </g>
+  <g stroke="#ff303f" stroke-opacity=".42" stroke-width="3">
+    <path d="M151 390v38m59-49v33m202-69v42m101-7v46m263-94v40m202-48v38m142-30v45m117-12v39m205-6v44"/>
+  </g>
+  <g fill="#ff4050" opacity=".62">
+    <path d="M91 457h8v18h-8zm58-55h8v18h-8zm177 34h8v18h-8zm90-49h8v18h-8zm220 75h8v18h-8zm173-111h8v18h-8zm91 66h8v18h-8zm195-29h8v18h-8zm129 59h8v18h-8zm235-35h8v18h-8z"/>
+  </g>
+  <path d="M0 700 230 640l130 35 175-90 130 65 140-112 126 75 160-97 150 74 130-56 229 95v271H0Z" fill="#08080c"/>
+  <path d="M0 790 220 735l181 60 146-48 165 52 177-67 160 50 190-62 180 58 181-44v166H0Z" fill="#050508"/>
+  <path d="M0 795 298 760m62 35 178-48m208 52 181-66m166 59 172-52m189 54 146-38" stroke="#ad1026" stroke-width="5" opacity=".72"/>
+  <g fill="#07070b" stroke="#2f111a" stroke-width="3">
+    <path d="M929 900c18-94 40-174 46-245l-17-85 22-51 46-31 35 4 38 32 16 52-17 70c18 82 46 167 72 254Z"/>
+    <path d="M963 650c-72 36-138 87-208 128l-50 49 33 14c102-42 191-82 258-117m158-84c76 51 154 107 234 142l23 42-37 12c-112-55-208-100-296-145Z"/>
+  </g>
+  <path d="M990 618c-40 45-65 122-80 203l-119 44-88 35h478l-51-168-42-120Z" fill="url(#cloak)"/>
+  <path d="M1030 615c-2 85 4 171 30 285h94c-14-92-28-182-58-272Z" fill="#0b0a10"/>
+  <path d="M979 407c-12-70 7-121 55-133 45 9 67 61 55 130-16 42-39 62-61 63-25-9-42-28-49-60Z" fill="#07070b"/>
+  <path d="M970 408c-4-82 25-135 66-147l-16 40 31-26 9 40 34-26c19 41 20 81 3 119l-15-44-14 30-10-34-18 39-18-37-18 35-10-28Z" fill="#050508"/>
+  <path d="M1010 520l33 33 32-33m-66 50 35 31 32-31" fill="none" stroke="#b11229" stroke-width="5" opacity=".8"/>
+  <path d="M1042 552l20 18-20 18-19-18Z" fill="none" stroke="#ff263d" stroke-width="4"/>
+  <path d="M310 384h260" stroke="#ff3346" stroke-width="2" opacity=".8"/>
+  <text x="304" y="460" fill="#f2e9e9" font-family="sans-serif" font-size="83" letter-spacing="22">OMNIS</text>
+  <circle cx="317" cy="432" r="7" fill="#ff2438"/>
+  <text x="312" y="507" fill="#e5cfd2" font-family="sans-serif" font-size="18" letter-spacing="8">THE ART OF ESSENTIAL</text>
+  <path d="M310 529h295" stroke="#ff3346" stroke-width="3"/>
+</svg>

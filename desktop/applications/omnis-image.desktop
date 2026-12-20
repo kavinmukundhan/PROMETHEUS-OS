@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OMNIS Image Viewer
+Comment=View and organize images
+Exec=omnis-image
+Icon=image-x-generic
+Terminal=false
+Categories=Graphics;Viewer;
+StartupNotify=true
