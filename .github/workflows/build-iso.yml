@@ -102,3 +102,52 @@ jobs:
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Boot the built ISO in QEMU as legacy-BIOS USB storage and CD-ROM.
+  boot-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [usb, cd]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: OMNIS-os-${{ env.VERSION }}-${{ github.run_number }}
+          path: iso
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86
+
+      - name: Enable KVM (if available)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
+          ls -l /dev/kvm || echo "No /dev/kvm: falling back to software emulation"
+
+      - name: Boot ISO and measure idle RAM
+        run: |
+          python3 tests/performance/boot-measure.py \
+            --iso "$(ls iso/*.iso | head -1)" \
+            --mode "${{ matrix.mode }}" \
+            --mem 2048 --limit-mb 512 --fail-over-limit \
+            --timeout 1500 \
+            --out boot-test-out
+
+      - name: Upload boot-test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-test-${{ matrix.mode }}-${{ github.run_number }}
+          path: boot-test-out
+          retention-days: 14

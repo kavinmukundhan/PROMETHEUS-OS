@@ -488,46 +488,48 @@ echo -e "${GREEN}✓ Squashfs created${NC}"
 
 echo -e "${BLUE}=== Step 7: Update ISO Metadata ===${NC}"
 
-echo "OMNIS OS 1.0.0 $(date +%Y%m%d)" > iso/antiX/version
+echo "OMNIS OS ${VERSION} $(date +%Y%m%d)" > iso/antiX/version
 
-if [ -f iso/boot/grub/grub.cfg ]; then
-    sed -i 's/antiX/OMNIS OS/g' iso/boot/grub/grub.cfg
-fi
-if [ -f iso/boot/syslinux/syslinux.cfg ]; then
-    sed -i 's/antiX/OMNIS OS/g' iso/boot/syslinux/syslinux.cfg
-fi
-if [ -f iso/isolinux/isolinux.cfg ]; then
-    sed -i 's/antiX/OMNIS OS/g' iso/isolinux/isolinux.cfg
-fi
+# Rebrand boot-menu titles only. Replacing every occurrence of "antiX" can
+# also rewrite kernel/initrd paths and identifiers required by the bootloader.
+shopt -s nullglob
+BOOT_CFGS=(iso/boot/grub/*.cfg iso/boot/isolinux/*.cfg iso/boot/syslinux/*.cfg iso/isolinux/*.cfg)
+shopt -u nullglob
+for cfg in "${BOOT_CFGS[@]}"; do
+    # GRUB: change antiX only in menuentry/submenu titles.
+    sed -i -E \
+        -e ':g' -e 's/^([[:space:]]*(menuentry|submenu)[[:space:]]+[^\"]*\"[^\"]*)antiX(-[0-9][0-9.]*)?/\1OMNIS OS/; tg' \
+        -e ':i' -e 's/^([[:space:]]*MENU[[:space:]]+(LABEL|TITLE)[[:space:]].*)antiX(-[0-9][0-9.]*)?/\1OMNIS OS/I; ti' \
+        "$cfg"
+done
+echo "Boot configs touched: ${#BOOT_CFGS[@]}"
 
 echo -e "${GREEN}✓ ISO metadata updated${NC}"
 
 echo -e "${BLUE}=== Step 8: Build Final ISO ===${NC}"
 
 TIMESTAMP=$(date +%Y%m%d)
-VERSION="1.0.0"
-ISO_NAME="OMNIS-os-1.0.0-${TIMESTAMP}-amd64.iso"
+ISO_NAME="OMNIS-os-${VERSION}-${TIMESTAMP}-amd64.iso"
 OUTPUT_ISO="$RELEASE_DIR/${ISO_NAME}"
 
 mkdir -p "$RELEASE_DIR"
+rm -f "$OUTPUT_ISO"
 
 echo "Building ISO: $ISO_NAME"
 
-# Legacy BIOS boot only (target: ASUS X553MA with Legacy BIOS)
-xorriso -as mkisofs \
-    -iso-level 3 \
-    -full-iso9660-filenames \
-    -volid "OMNIS_OS" \
-    -publisher "OMNIS OS" \
-    -preparer "Built on $(date)" \
-    -J -joliet-long -rational-rock \
-    -output "$OUTPUT_ISO" \
-    -eltorito-boot boot/grub/i386-pc/eltorito.img \
-    -no-emul-boot -boot-load-size 4 -boot-info-table \
-    --eltorito-catalog boot/grub/boot.cat \
-    -partition_offset 16 \
-    -m ".git" -m ".gitignore" \
-    iso/
+# Replay antiX's original hybrid MBR, El Torito and EFI boot setup. Rebuilding
+# from scratch with mkisofs can omit the hybrid MBR boot code needed by legacy
+# BIOS when the ISO is written directly to a USB stick.
+XORRISO_MAPS=(-map iso/antiX/linuxfs /antiX/linuxfs -map iso/antiX/version /antiX/version)
+for cfg in "${BOOT_CFGS[@]}"; do
+    XORRISO_MAPS+=(-map "$cfg" "/${cfg#iso/}")
+done
+
+xorriso -indev "$ANTIX_ISO" -outdev "$OUTPUT_ISO" \
+    -boot_image any replay \
+    -overwrite on \
+    "${XORRISO_MAPS[@]}" \
+    -commit
 
 echo -e "${GREEN}✓ ISO built: $OUTPUT_ISO${NC}"
 
