@@ -10,6 +10,7 @@ use adw::prelude::*;
 use gio::prelude::*;
 use glib::{clone, MainContext};
 use gtk4::prelude::*;
+use gtk4::subclass::prelude::ObjectSubclassIsExt;
 use gtk4::{
     Application, ApplicationWindow, Box as GtkBox, Button, Entry, Label,
     ListBox, ListBoxRow, Orientation, Paned, ScrolledWindow, Stack,
@@ -39,6 +40,8 @@ struct NotesData {
 
 mod imp {
     use super::*;
+    use gtk4::subclass::prelude::*;
+    use adw::subclass::prelude::*;
     use glib::subclass::types::ObjectSubclassType;
     use std::cell::RefCell;
 
@@ -84,6 +87,10 @@ glib::wrapper! {
 }
 
 impl OmnisNotesWindow {
+    pub fn new(app: &Application) -> Self {
+        glib::Object::builder().property("application", app).build()
+    }
+
     fn setup_ui(&self) {
         let imp = self.imp();
 
@@ -206,7 +213,8 @@ impl OmnisNotesWindow {
 
         // Setup sidebar click
         sidebar_list.connect_row_activated(clone!(@weak self as window => move |_, row| {
-            if let Some(note_id) = row.widget_name() {
+            {
+                let note_id = row.widget_name();
                 window.load_note(&note_id);
             }
         }));
@@ -214,23 +222,23 @@ impl OmnisNotesWindow {
         // Keyboard shortcuts
         let shortcuts = gtk4::ShortcutController::new();
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("<ctrl>n").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.new-note").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>n").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.new-note").unwrap()),
         ));
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("<ctrl>s").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.save").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>s").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.save").unwrap()),
         ));
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("<ctrl>f").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.search").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>f").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.search").unwrap()),
         ));
         self.add_controller(shortcuts);
 
         // Auto-save timer
-        let timer = glib::timeout_add_local(Duration::from_secs(2), clone!(@weak self as window => move || {
+        let timer = glib::timeout_add_local(Duration::from_secs(2), clone!(@weak self as window => @default-return glib::ControlFlow::Break, move || {
             window.auto_save();
-            glib::Continue(true)
+            glib::ControlFlow::Continue
         }));
         *imp.auto_save_timer.borrow_mut() = Some(timer);
 
@@ -306,9 +314,8 @@ impl OmnisNotesWindow {
                 entry.set_text(&note.tags.join(", "));
             }
             if let Some(editor) = imp.editor.borrow().as_ref() {
-                if let Some(buffer) = editor.buffer() {
-                    buffer.set_text(&note.content);
-                }
+                let buffer = editor.buffer();
+                buffer.set_text(&note.content);
             }
             self.update_preview(&note.content);
             self.refresh_sidebar();
@@ -339,7 +346,8 @@ impl OmnisNotesWindow {
     fn on_content_changed(&self) {
         let imp = self.imp();
         if let Some(editor) = imp.editor.borrow().as_ref() {
-            if let Some(buffer) = editor.buffer() {
+            {
+                let buffer = editor.buffer();
                 let content = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false).to_string();
                 self.update_preview(&content);
                 if let Some(id) = imp.current_note_id.borrow().as_ref().cloned() {
@@ -359,10 +367,9 @@ impl OmnisNotesWindow {
         html::push_html(&mut html_output, parser);
 
         if let Some(preview) = imp.preview.borrow().as_ref() {
-            if let Some(buffer) = preview.buffer() {
-                // Simple text preview for now
-                buffer.set_text(&html_output);
-            }
+            // Simple text preview for now
+            let buffer = preview.buffer();
+            buffer.set_text(&html_output);
         }
     }
 

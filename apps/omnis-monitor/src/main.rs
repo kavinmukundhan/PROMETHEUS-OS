@@ -7,14 +7,17 @@ use adw::prelude::*;
 use gio::prelude::*;
 use glib::clone;
 use gtk4::prelude::*;
+use gtk4::subclass::prelude::ObjectSubclassIsExt;
 use gtk4::{
     Application, ApplicationWindow, Box as GtkBox, Label,
     Orientation, ProgressBar, ScrolledWindow, Separator,
 };
-use sysinfo::{System, SystemExt, CpuExt, DiskExt, NetworkExt, ComponentExt};
+use sysinfo::{System, Disks, Networks, Components};
 
 mod imp {
     use super::*;
+    use gtk4::subclass::prelude::*;
+    use adw::subclass::prelude::*;
     use glib::subclass::types::ObjectSubclassType;
     use std::cell::RefCell;
 
@@ -62,6 +65,10 @@ glib::wrapper! {
 }
 
 impl OmnisMonitorWindow {
+    pub fn new(app: &Application) -> Self {
+        glib::Object::builder().property("application", app).build()
+    }
+
     fn setup_ui(&self) {
         let imp = self.imp();
         *imp.system.borrow_mut() = System::new_all();
@@ -148,9 +155,9 @@ impl OmnisMonitorWindow {
         main_box.append(&content);
 
         // Update timer
-        glib::timeout_add_local(Duration::from_millis(1000), clone!(@weak self as window => move || {
+        glib::timeout_add_local(Duration::from_millis(1000), clone!(@weak self as window => @default-return glib::ControlFlow::Break, move || {
             window.update_stats();
-            glib::Continue(true)
+            glib::ControlFlow::Continue
         }));
     }
 
@@ -198,7 +205,7 @@ impl OmnisMonitorWindow {
         // CPU
         let cpu_usage = sys.global_cpu_info().cpu_usage();
         if let Some(bar) = imp.cpu_usage.borrow().as_ref() {
-            bar.set_fraction(cpu_usage / 100.0);
+            bar.set_fraction(cpu_usage as f64 / 100.0);
         }
         if let Some(lbl) = imp.cpu_label.borrow().as_ref() {
             lbl.set_text(&format!("{:.0}%", cpu_usage));
@@ -229,7 +236,7 @@ impl OmnisMonitorWindow {
         }
 
         // Disk (root)
-        let disks = sys.disks();
+        let disks = Disks::new_with_refreshed_list();
         if let Some(disk) = disks.iter().find(|d| d.mount_point() == std::path::Path::new("/")) {
             let total = disk.total_space();
             let available = disk.available_space();
@@ -244,7 +251,8 @@ impl OmnisMonitorWindow {
         }
 
         // Network
-        let networks = sys.networks();
+        let networks = Networks::new_with_refreshed_list();
+        let networks = networks.iter();
         let mut total_up: u64 = 0;
         let mut total_down: u64 = 0;
         for (_name, data) in networks {
@@ -259,7 +267,8 @@ impl OmnisMonitorWindow {
         }
 
         // Temperature
-        let components = sys.components();
+        let components = Components::new_with_refreshed_list();
+        let components = components.iter();
         let mut max_temp = 0.0;
         for comp in components {
             if comp.temperature() > max_temp {

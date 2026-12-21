@@ -1,0 +1,7 @@
+# Rust build artifacts (apps are built in-chroot during the ISO build;
+# these directories are regenerated there and shouldn't be committed)
+apps/*/target/
+
+# ISO build output / workspace
+build/
+release/

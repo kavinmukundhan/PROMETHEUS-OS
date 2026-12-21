@@ -9,7 +9,7 @@ license = "MIT"
 gtk4 = { version = "0.8", features = ["v4_10"] }
 glib = { version = "0.19", features = ["v2_78"] }
 gio = { version = "0.19", features = ["v2_78"] }
-adw = { version = "0.6", features = ["v1_4"] }
+adw = { package = "libadwaita", version = "0.6", features = ["v1_2"] }
 poppler = "0.10"
 epub = "0.5"
 dirs = "5.0"

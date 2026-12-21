@@ -94,6 +94,13 @@ mount --bind /run squashfs-root/run
 rm -f squashfs-root/etc/resolv.conf
 cp /etc/resolv.conf squashfs-root/etc/resolv.conf
 
+# Stage the OMNIS app sources for an in-chroot build (see Step 3). Building
+# inside the chroot, rather than on the CI runner, matches the target
+# rootfs's glibc/GTK4/libadwaita ABI - a binary built on the runner's newer
+# Ubuntu base is not guaranteed to run on this Debian bookworm image.
+mkdir -p squashfs-root/opt/omnis-build
+cp -r "$PROJECT_ROOT/apps" squashfs-root/opt/omnis-build/apps
+
 echo -e "${GREEN}✓ Chroot prepared${NC}"
 
 echo -e "${BLUE}=== Step 3: Customize System (Chroot) ===${NC}"
@@ -178,7 +185,71 @@ apt install -y --no-install-recommends --fix-missing \
     lightdm \
     lightdm-gtk-greeter \
     zram-tools \
-    intel-microcode
+    intel-microcode \
+    libgtk-4-1 \
+    libadwaita-1-0 \
+    gstreamer1.0-plugins-base \
+    gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-bad \
+    gstreamer1.0-plugins-ugly \
+    gstreamer1.0-pulseaudio \
+    qt5ct \
+    libreoffice-writer \
+    libreoffice-calc \
+    libreoffice-impress \
+    libreoffice-draw \
+    libreoffice-math \
+    libreoffice-gtk3 \
+    libreoffice-l10n-en-gb
+
+# --- Build the OMNIS apps, in-chroot (matching glibc/GTK4/libadwaita ABI) ---
+# Toolchain is build-only: everything apt-installs here is purged again below
+# once the binaries are copied out, so it doesn't bloat the final image.
+OMNIS_APPS="omnis-audio omnis-notes omnis-calc omnis-monitor omnis-dash"
+
+# NOTE: Debian bookworm's apt `rustc` package is 1.63.0, too old for the
+# gtk4-rs/glib/libadwaita/gstreamer-player crate versions these apps use.
+# Install a current stable toolchain via rustup instead; it's removed below
+# along with everything else in this block once the binaries are built.
+apt install -y --no-install-recommends --fix-missing \
+    curl \
+    ca-certificates \
+    build-essential \
+    pkg-config \
+    libgtk-4-dev \
+    libadwaita-1-dev \
+    libgstreamer1.0-dev \
+    libgstreamer-plugins-base1.0-dev \
+    libgstreamer-plugins-bad1.0-dev
+
+export RUSTUP_HOME=/opt/omnis-build/rustup
+export CARGO_HOME=/opt/omnis-build/cargo
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- \
+    -y --default-toolchain stable --profile minimal --no-modify-path
+# shellcheck disable=SC1091
+. "$CARGO_HOME/env"
+
+BUILD_OK=""
+BUILD_FAILED=""
+for app in $OMNIS_APPS; do
+    echo "DEBUG: Building $app"
+    if (cd "/opt/omnis-build/apps/$app" && "$CARGO_HOME/bin/cargo" build --release); then
+        install -m 755 "/opt/omnis-build/apps/$app/target/release/$app" "/usr/local/bin/$app"
+        BUILD_OK="$BUILD_OK $app"
+    else
+        echo "WARNING: $app failed to build - omitted from this image, not failing the whole ISO"
+        BUILD_FAILED="$BUILD_FAILED $app"
+    fi
+done
+echo "DEBUG: apps built OK:$BUILD_OK"
+echo "DEBUG: apps failed:${BUILD_FAILED:- (none)}"
+
+# Remove the build toolchain and sources; keep only the installed binaries.
+apt purge -y curl build-essential pkg-config libgtk-4-dev libadwaita-1-dev \
+    libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+    libgstreamer-plugins-bad1.0-dev 2>/dev/null || true
+apt autoremove -y
+rm -rf /opt/omnis-build /root/.cargo /root/.rustup
 
 apt purge -y \
     rox-filer \

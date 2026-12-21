@@ -8,15 +8,18 @@ use adw::prelude::*;
 use gio::prelude::*;
 use glib::clone;
 use gtk4::prelude::*;
+use gtk4::subclass::prelude::ObjectSubclassIsExt;
 use gtk4::{
     Application, ApplicationWindow, Box as GtkBox, Button, Entry,
     FlowBox, FlowBoxChild, Label, Orientation, ScrolledWindow,
     Separator,
 };
-use sysinfo::{System, SystemExt};
+use sysinfo::System;
 
 mod imp {
     use super::*;
+    use gtk4::subclass::prelude::*;
+    use adw::subclass::prelude::*;
     use glib::subclass::types::ObjectSubclassType;
     use std::cell::RefCell;
 
@@ -58,6 +61,10 @@ glib::wrapper! {
 }
 
 impl OmnisDashWindow {
+    pub fn new(app: &Application) -> Self {
+        glib::Object::builder().property("application", app).build()
+    }
+
     fn setup_ui(&self) {
         let imp = self.imp();
         *imp.system.borrow_mut() = System::new_all();
@@ -142,9 +149,9 @@ impl OmnisDashWindow {
         self.populate_apps();
 
         // Update timer
-        glib::timeout_add_local(Duration::from_millis(1000), clone!(@weak self as window => move || {
+        glib::timeout_add_local(Duration::from_millis(1000), clone!(@weak self as window => @default-return glib::ControlFlow::Break, move || {
             window.update_stats();
-            glib::Continue(true)
+            glib::ControlFlow::Continue
         }));
     }
 
@@ -221,12 +228,16 @@ impl OmnisDashWindow {
         let imp = self.imp();
         if let Some(grid) = imp.app_grid.borrow().as_ref() {
             let q = query.to_lowercase();
-            for child in grid.children() {
-                if let Some(btn) = child.child() {
-                    if let Some(box_) = btn.child() {
-                        if let Some(label) = box_.last_child().and_downcast::<Label>() {
-                            let name = label.text().to_lowercase();
-                            child.set_visible(q.is_empty() || name.contains(&q));
+            let mut next = grid.first_child();
+            while let Some(widget) = next {
+                next = widget.next_sibling();
+                if let Some(child) = widget.downcast_ref::<gtk4::FlowBoxChild>() {
+                    if let Some(btn) = child.child() {
+                        if let Some(box_) = btn.downcast_ref::<GtkBox>().and_then(|b| b.last_child()) {
+                            if let Some(label) = box_.downcast_ref::<Label>() {
+                                let name = label.text().to_lowercase();
+                                child.set_visible(q.is_empty() || name.contains(&q));
+                            }
                         }
                     }
                 }
@@ -238,11 +249,15 @@ impl OmnisDashWindow {
         let imp = self.imp();
         if let Some(grid) = imp.app_grid.borrow().as_ref() {
             let q = query.to_lowercase();
-            for child in grid.children() {
-                if child.is_visible() {
-                    if let Some(btn) = child.child() {
-                        btn.emit_click();
-                        break;
+            let mut next = grid.first_child();
+            while let Some(widget) = next {
+                next = widget.next_sibling();
+                if let Some(child) = widget.downcast_ref::<gtk4::FlowBoxChild>() {
+                    if child.is_visible() {
+                        if let Some(btn) = child.child() {
+                            btn.activate();
+                            break;
+                        }
                     }
                 }
             }
@@ -252,7 +267,7 @@ impl OmnisDashWindow {
     fn update_stats(&self) {
         let imp = self.imp();
         let mut sys = imp.system.borrow_mut();
-        sys.refresh_cpu_all();
+        sys.refresh_cpu_usage();
         sys.refresh_memory();
 
         let cpu = sys.global_cpu_info().cpu_usage();

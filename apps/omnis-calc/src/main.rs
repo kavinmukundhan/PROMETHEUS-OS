@@ -8,25 +8,30 @@ use adw::prelude::*;
 use gio::prelude::*;
 use glib::clone;
 use gtk4::prelude::*;
+use gtk4::subclass::prelude::ObjectSubclassIsExt;
 use gtk4::{
     Application, ApplicationWindow, Box as GtkBox, Button, Entry, Grid,
     Label, Orientation, ScrolledWindow, Stack, StackSwitcher,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 enum CalcMode {
+    #[default]
     Scientific,
     Programmer,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 enum AngleMode {
+    #[default]
     Deg,
     Rad,
 }
 
 mod imp {
     use super::*;
+    use gtk4::subclass::prelude::*;
+    use adw::subclass::prelude::*;
     use std::cell::RefCell;
 
     #[derive(Default)]
@@ -72,6 +77,10 @@ glib::wrapper! {
 }
 
 impl OmnisCalcWindow {
+    pub fn new(app: &Application) -> Self {
+        glib::Object::builder().property("application", app).build()
+    }
+
     fn setup_ui(&self) {
         let imp = self.imp();
 
@@ -119,7 +128,7 @@ impl OmnisCalcWindow {
         // Display (shared)
         let display = Entry::new();
         display.set_editable(false);
-        display.set_alignment(1.0);
+        gtk4::prelude::EntryExt::set_alignment(&display, 1.0);
         display.set_text("0");
         display.add_css_class("calc-display");
         imp.display.replace(Some(display.clone()));
@@ -135,12 +144,12 @@ impl OmnisCalcWindow {
         // Keyboard shortcuts
         let shortcuts = gtk4::ShortcutController::new();
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("<ctrl>1").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.mode-scientific").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>1").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.mode-scientific").unwrap()),
         ));
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("<ctrl>2").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.mode-programmer").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>2").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.mode-programmer").unwrap()),
         ));
         self.add_controller(shortcuts);
     }
@@ -174,7 +183,7 @@ impl OmnisCalcWindow {
         ];
 
         for (label, action, col, row) in buttons {
-            let btn = Button::new(Some(label));
+            let btn = Button::with_label(label);
             btn.add_css_class("calc-button");
             if matches!(*label, "÷" | "×" | "−" | "+" | "=") {
                 btn.add_css_class("operator");
@@ -184,7 +193,7 @@ impl OmnisCalcWindow {
             btn.connect_clicked(clone!(@weak self as window => move |_| {
                 window.handle_scientific_action(action);
             }));
-            grid.attach(btn, col as i32, row as i32, 1, 1);
+            grid.attach(&btn, *col as i32, *row as i32, 1, 1);
         }
 
         grid
@@ -202,13 +211,14 @@ impl OmnisCalcWindow {
         // Base selector row
         let bases = ["HEX", "DEC", "OCT", "BIN"];
         for (i, base) in bases.iter().enumerate() {
-            let btn = Button::new(Some(base));
+            let btn = Button::with_label(base);
             btn.add_css_class("calc-button");
             btn.add_css_class("base-button");
-            btn.connect_clicked(clone!(@weak self as window, base = *base => move |_| {
+            let base = *base;
+            btn.connect_clicked(clone!(@weak self as window => move |_| {
                 window.set_programmer_base(base);
             }));
-            grid.attach(btn, i as i32, 0, 1, 1);
+            grid.attach(&btn, i as i32, 0, 1, 1);
         }
 
         let buttons: &[(&str, &str, usize, usize)] = &[
@@ -227,7 +237,7 @@ impl OmnisCalcWindow {
         ];
 
         for (label, action, col, row) in buttons {
-            let btn = Button::new(Some(label));
+            let btn = Button::with_label(label);
             btn.add_css_class("calc-button");
             if matches!(*label, "÷" | "×" | "−" | "+" | "=") {
                 btn.add_css_class("operator");
@@ -237,7 +247,7 @@ impl OmnisCalcWindow {
             btn.connect_clicked(clone!(@weak self as window => move |_| {
                 window.handle_programmer_action(action);
             }));
-            grid.attach(btn, col as i32, row as i32, 1, 1);
+            grid.attach(&btn, *col as i32, *row as i32, 1, 1);
         }
 
         grid
@@ -249,7 +259,7 @@ impl OmnisCalcWindow {
         let mut text = display.text().to_string();
 
         match action {
-            "0"..="9" | "." => {
+            s if (s.len() == 1 && s.chars().next().unwrap().is_ascii_digit()) || s == "." => {
                 if *imp.sci_new_input.borrow() {
                     text = if action == "." { "0." } else { action }.to_string();
                     *imp.sci_new_input.borrow_mut() = false;
@@ -429,7 +439,7 @@ impl OmnisCalcWindow {
         let base = *imp.prog_base.borrow();
 
         match action {
-            "0"..="9" | "a"..="f" | "A"..="F" => {
+            s if s.len() == 1 && s.chars().next().unwrap().is_ascii_hexdigit() => {
                 let digit = action.to_lowercase();
                 if *imp.prog_base.borrow() == 2 && !matches!(digit.as_str(), "0" | "1") { return; }
                 if *imp.prog_base.borrow() == 8 && digit.parse::<u32>().unwrap_or(10) >= 8 { return; }

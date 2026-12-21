@@ -9,14 +9,14 @@ use adw::prelude::*;
 use gio::prelude::*;
 use glib::{clone, MainContext};
 use gtk4::prelude::*;
+use gtk4::subclass::prelude::ObjectSubclassIsExt;
 use gtk4::{
     Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, Label,
     ListBox, ListBoxRow, Orientation, Picture, Scale, ScrolledWindow,
     Separator, FileDialog, DropTarget, gdk,
 };
 use gstreamer::{self as gst, prelude::*};
-use gstreamer_tag as gst_tag;
-use mpris::Player as MprisPlayer;
+use gstreamer_player as gst_player;
 use serde::{Deserialize, Serialize};
 
 const PLAYLIST_FILE: &str = "playlist.json";
@@ -29,6 +29,8 @@ struct PlaylistData {
 
 mod imp {
     use super::*;
+    use gtk4::subclass::prelude::*;
+    use adw::subclass::prelude::*;
     use glib::subclass::types::ObjectSubclassType;
     use std::cell::RefCell;
 
@@ -47,8 +49,7 @@ mod imp {
         pub track_artist: RefCell<Option<Label>>,
         pub playlist: RefCell<Option<ListBox>>,
         pub album_art: RefCell<Option<Picture>>,
-        pub player: RefCell<Option<gst::Player>>,
-        pub mpris: RefCell<Option<MprisPlayer>>,
+        pub player: RefCell<Option<gst_player::Player>>,
         pub current_index: RefCell<usize>,
         pub playlist_items: RefCell<Vec<PathBuf>>,
         pub is_playing: RefCell<bool>,
@@ -65,7 +66,6 @@ mod imp {
         fn constructed(&self) {
             self.parent_constructed();
             self.obj().setup_player();
-            self.obj().setup_mpris();
             self.obj().setup_ui();
             self.obj().load_playlist();
         }
@@ -85,18 +85,19 @@ glib::wrapper! {
 }
 
 impl OmnisAudioWindow {
-    fn setup_player(&self) {
-        gst::init().unwrap();
-        let player = gst::Player::new(None).unwrap();
-        player.set_volume(0.8);
-        *self.imp().player.borrow_mut() = Some(player);
+    pub fn new(app: &Application) -> Self {
+        glib::Object::builder().property("application", app).build()
     }
 
-    fn setup_mpris(&self) {
-        if let Ok(mpris) = MprisPlayer::new("omnis-audio") {
-            mpris.set_identity("OMNIS Audio");
-            *self.imp().mpris.borrow_mut() = Some(mpris);
-        }
+    fn setup_player(&self) {
+        gst::init().unwrap();
+        let dispatcher = gst_player::PlayerGMainContextSignalDispatcher::new(None);
+        let player = gst_player::Player::new(
+            None::<gst_player::PlayerVideoRenderer>,
+            Some(dispatcher),
+        );
+        player.set_volume(0.8);
+        *self.imp().player.borrow_mut() = Some(player);
     }
 
     fn setup_ui(&self) {
@@ -159,7 +160,7 @@ impl OmnisAudioWindow {
         current_time.add_css_class("time-label");
         imp.current_time.replace(Some(current_time.clone()));
 
-        let progress_scale = Scale::new(Orientation::Horizontal, None);
+        let progress_scale = Scale::new(Orientation::Horizontal, None::<&gtk4::Adjustment>);
         progress_scale.set_draw_value(false);
         progress_scale.set_hexpand(true);
         imp.progress_scale.replace(Some(progress_scale.clone()));
@@ -199,8 +200,11 @@ impl OmnisAudioWindow {
         imp.next_button.replace(Some(next_button.clone()));
 
         controls.set_start_widget(Some(&prev_button));
-        controls.set_center_widget(Some(&GtkBox::new(Orientation::Horizontal, 8)
-            .with_children(&[&play_button, &pause_button, &stop_button])));
+        let center_controls = GtkBox::new(Orientation::Horizontal, 8);
+        center_controls.append(&play_button);
+        center_controls.append(&pause_button);
+        center_controls.append(&stop_button);
+        controls.set_center_widget(Some(&center_controls));
         controls.set_end_widget(Some(&next_button));
 
         // Volume
@@ -213,7 +217,7 @@ impl OmnisAudioWindow {
         let volume_icon = Button::from_icon_name("audio-volume-high-symbolic");
         volume_icon.add_css_class("flat");
 
-        let volume_scale = Scale::new(Orientation::Horizontal, None);
+        let volume_scale = Scale::new(Orientation::Horizontal, None::<&gtk4::Adjustment>);
         volume_scale.set_range(0.0, 1.0);
         volume_scale.set_value(0.8);
         volume_scale.set_draw_value(false);
@@ -236,9 +240,9 @@ impl OmnisAudioWindow {
 
         // Drag & drop
         let drop_target = DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::COPY);
-        drop_target.connect_drop(clone!(@weak self as window => move |_, value, _, _| {
-            if let Ok(files) = value.get::<gdk::FileList>() {
-                for file in files.iter() {
+        drop_target.connect_drop(clone!(@weak self as window => @default-return false, move |_, value, _, _| {
+            if let Ok(file_list) = value.get::<gdk::FileList>() {
+                for file in file_list.files() {
                     if let Some(path) = file.path() {
                         if Self::is_audio_file(&path) {
                             window.add_file(path);
@@ -246,13 +250,15 @@ impl OmnisAudioWindow {
                     }
                 }
             }
-            glib::Propagation::Stop
+            true
         }));
         playlist.add_controller(drop_target);
 
         // Double-click to play
         playlist.connect_row_activated(clone!(@weak self as window => move |_, row| {
-            if let Some(idx) = row.index().as_u32() {
+            let idx = row.index();
+            if idx >= 0 {
+                let idx = idx as u32;
                 window.play_index(idx as usize);
             }
         }));
@@ -289,11 +295,9 @@ impl OmnisAudioWindow {
         // Volume
         if let Some(volume_scale) = imp.volume_scale.borrow().as_ref() {
             volume_scale.connect_value_changed(clone!(@weak self as window => move |scale| {
-                if let Some(player) = window.imp().player.borrow().as_ref() {
+                let player_ref = window.imp().player.borrow();
+                if let Some(player) = player_ref.as_ref() {
                     let _ = player.set_volume(scale.value());
-                }
-                if let Some(mpris) = window.imp().mpris.borrow().as_ref() {
-                    mpris.set_volume(scale.value() as f64);
                 }
             }));
         }
@@ -342,47 +346,46 @@ impl OmnisAudioWindow {
 
         // Progress seek
         if let Some(scale) = imp.progress_scale.borrow().as_ref() {
-            scale.connect_change_value(clone!(@weak self as window => move |_, _, value| {
+            scale.connect_change_value(clone!(@weak self as window => @default-return glib::Propagation::Proceed, move |_, _, value| {
                 if let Some(player) = window.imp().player.borrow().as_ref() {
-                    let _ = player.seek(gst::SeekFlags::FLUSH | gst::SeekFlags::KEY_UNIT,
-                        gst::ClockTime::from_nseconds((value * 1e9) as u64));
+                    let _ = player.seek(gst::ClockTime::from_nseconds((value * 1e9) as u64));
                 }
                 glib::Propagation::Proceed
             }));
         }
 
         // Periodic update
-        glib::timeout_add_local(Duration::from_millis(500), clone!(@weak self as window => move || {
+        glib::timeout_add_local(Duration::from_millis(500), clone!(@weak self as window => @default-return glib::ControlFlow::Break, move || {
             window.update_position();
-            glib::Continue(true)
+            glib::ControlFlow::Continue
         }));
     }
 
     fn setup_shortcuts(&self) {
         let shortcuts = gtk4::ShortcutController::new();
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("space").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.play-pause").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("space").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.play-pause").unwrap()),
         ));
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("<ctrl>o").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.open").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>o").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.open").unwrap()),
         ));
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("Left").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.seek-backward").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("Left").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.seek-backward").unwrap()),
         ));
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("Right").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.seek-forward").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("Right").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.seek-forward").unwrap()),
         ));
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("Up").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.volume-up").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("Up").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.volume-up").unwrap()),
         ));
         shortcuts.add_shortcut(gtk4::Shortcut::new(
-            gtk4::ShortcutTrigger::parse_string("Down").unwrap(),
-            gtk4::ShortcutAction::parse_string("window.volume-down").unwrap(),
+            Some(gtk4::ShortcutTrigger::parse_string("Down").unwrap()),
+            Some(gtk4::ShortcutAction::parse_string("window.volume-down").unwrap()),
         ));
         self.add_controller(shortcuts);
     }
@@ -391,9 +394,6 @@ impl OmnisAudioWindow {
         if let Some(player) = self.imp().player.borrow().as_ref() {
             player.play();
             *self.imp().is_playing.borrow_mut() = true;
-            if let Some(mpris) = self.imp().mpris.borrow().as_ref() {
-                mpris.playback_status = mpris::PlaybackStatus::Playing;
-            }
         }
     }
 
@@ -401,9 +401,6 @@ impl OmnisAudioWindow {
         if let Some(player) = self.imp().player.borrow().as_ref() {
             player.pause();
             *self.imp().is_playing.borrow_mut() = false;
-            if let Some(mpris) = self.imp().mpris.borrow().as_ref() {
-                mpris.playback_status = mpris::PlaybackStatus::Paused;
-            }
         }
     }
 
@@ -411,16 +408,13 @@ impl OmnisAudioWindow {
         if let Some(player) = self.imp().player.borrow().as_ref() {
             player.stop();
             *self.imp().is_playing.borrow_mut() = false;
-            if let Some(mpris) = self.imp().mpris.borrow().as_ref() {
-                mpris.playback_status = mpris::PlaybackStatus::Stopped;
-            }
         }
     }
 
     fn update_position(&self) {
         let imp = self.imp();
         if let Some(player) = imp.player.borrow().as_ref() {
-            if let Ok(position) = player.position() {
+            if let Some(position) = player.position() {
                 let pos_secs = position.nseconds() as f64 / 1e9;
                 if let Some(scale) = imp.progress_scale.borrow().as_ref() {
                     scale.set_value(pos_secs);
@@ -429,18 +423,13 @@ impl OmnisAudioWindow {
                     label.set_text(&format_time(pos_secs));
                 }
             }
-            if let Ok(duration) = player.duration() {
+            if let Some(duration) = player.duration() {
                 let dur_secs = duration.nseconds() as f64 / 1e9;
                 if let Some(scale) = imp.progress_scale.borrow().as_ref() {
                     scale.set_range(0.0, dur_secs);
                 }
                 if let Some(label) = imp.total_time.borrow().as_ref() {
                     label.set_text(&format_time(dur_secs));
-                }
-                // Update MPRIS
-                if let Some(mpris) = imp.mpris.borrow().as_ref() {
-                    mpris.position = (pos_secs * 1_000_000.0) as i64;
-                    mpris.metadata.length = Some((dur_secs * 1_000_000.0) as i64);
                 }
             }
         }
@@ -472,16 +461,13 @@ impl OmnisAudioWindow {
             *imp.current_index.borrow_mut() = index;
             if let Some(player) = imp.player.borrow().as_ref() {
                 let uri = format!("file://{}", path.to_string_lossy());
-                let _ = player.set_uri(&uri);
+                let _ = player.set_uri(Some(&uri));
                 let _ = player.play();
                 *imp.is_playing.borrow_mut() = true;
 
                 // Update metadata
                 self.update_metadata(path);
 
-                if let Some(mpris) = imp.mpris.borrow().as_ref() {
-                    mpris.playback_status = mpris::PlaybackStatus::Playing;
-                }
             }
         }
     }
@@ -491,14 +477,8 @@ impl OmnisAudioWindow {
         if let Some(label) = imp.track_title.borrow().as_ref() {
             label.set_text(&path.file_stem().unwrap().to_string_lossy());
         }
-        // Extract tags via gstreamer
-        if let Ok(tags) = gst_tag::TagList::from_file(path.to_str().unwrap_or("")) {
-            if let Some(artist) = tags.get::<gst_tag::Artist>() {
-                if let Some(label) = imp.track_artist.borrow().as_ref() {
-                    label.set_text(artist.get().unwrap().as_str());
-                }
-            }
-        }
+        // Artist tag extraction is not wired up yet; the filename is shown as
+        // the title above, and the artist label is left at its default text.
     }
 
     fn clear_playlist(&self) {
@@ -517,9 +497,9 @@ impl OmnisAudioWindow {
         let dialog = FileDialog::new();
         dialog.set_title("Add Audio Files");
         dialog.set_modal(true);
-        let filters = gio::ListStore::new(gtk4::FileFilter::static_type());
+        let filters: gio::ListStore = gio::ListStore::new::<gtk4::FileFilter>();
         let filter = gtk4::FileFilter::new();
-        filter.set_name("Audio Files");
+        filter.set_name(Some("Audio Files"));
         filter.add_mime_type("audio/mpeg");
         filter.add_mime_type("audio/flac");
         filter.add_mime_type("audio/ogg");
@@ -530,9 +510,9 @@ impl OmnisAudioWindow {
         filters.append(&filter);
         dialog.set_filters(Some(&filters));
 
-        dialog.open_multiple(Some(self), None, clone!(@weak self as window => move |result| {
+        dialog.open_multiple(Some(self), None::<&gio::Cancellable>, clone!(@weak self as window => move |result| {
             if let Ok(files) = result {
-                for file in files.iter() {
+                for file in files.iter::<gio::File>().flatten() {
                     if let Some(path) = file.path() {
                         if Self::is_audio_file(&path) {
                             window.add_file(path);
