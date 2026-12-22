@@ -228,6 +228,10 @@ BUILD_ADDED=""
 for pkg in $BUILD_DEPS; do
     dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "ok installed" || BUILD_ADDED="$BUILD_ADDED $pkg"
 done
+# antiX's linux-libc-dev comes down as an empty file from its mirror every time.
+# It only supplies kernel headers for compiling, so take Debian's instead.
+printf 'Package: linux-libc-dev\nPin: origin la.mxrepo.com\nPin-Priority: -1\n' \
+    > /etc/apt/preferences.d/omnis-build-headers
 # The antiX mirror sometimes returns an empty file (hash mismatch), so fetch
 # everything first, with retries, and only then install.
 for attempt in 1 2 3 4 5; do
@@ -259,6 +263,8 @@ for app in $OMNIS_APPS; do
 done
 echo "DEBUG: apps built OK:$BUILD_OK"
 echo "DEBUG: apps failed:${BUILD_FAILED:- (none)}"
+
+rm -f /etc/apt/preferences.d/omnis-build-headers
 
 # Remove the build toolchain and sources; keep only the installed binaries.
 [ -z "$BUILD_ADDED" ] || apt purge -y $BUILD_ADDED || true
