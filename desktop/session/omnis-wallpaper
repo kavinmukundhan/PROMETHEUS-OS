@@ -1,0 +1,29 @@
+#!/bin/bash
+# Put the OMNIS wallpapers on screen after antiX has set up its desktop,
+# then rotate them every 10 minutes.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/omnis-wallpaper-$UID${DISPLAY//[^0-9]/}.lock"
+flock -n 9 || exit 0
+
+dir=/usr/share/backgrounds/omnis
+walls=("$dir"/omnis-{blossom,mountain,eclipse,redmoon}.png)
+
+apply() {
+    # zzzfm and spacefm paint their own desktop over the root window
+    pgrep -u "$UID" -x zzzfm >/dev/null && zzzfm --set-wallpaper "$1"
+    pgrep -u "$UID" -x spacefm >/dev/null && spacefm --set-wallpaper "$1"
+    feh --no-fehbg --bg-fill "$1"
+}
+
+# antiX sets its own wallpaper and conky a few seconds into the session
+for wait in 6 10 20; do
+    sleep "$wait"
+    pkill -u "$UID" -x conky
+    apply "${walls[0]}"
+done 9>&9
+
+i=0
+while sleep 600; do
+    xset q >/dev/null 2>&1 || exit 0
+    i=$(( (i + 1) % ${#walls[@]} ))
+    apply "${walls[i]}"
+done

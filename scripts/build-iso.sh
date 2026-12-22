@@ -176,6 +176,7 @@ apt install -y --no-install-recommends --fix-missing \
     htop \
     btop \
     neofetch \
+    feh \
     pavucontrol-qt \
     pulseaudio \
     pulseaudio-utils \
@@ -601,6 +602,35 @@ rm -f squashfs-root/usr/share/icewm/themes/OMNIS/make_assets.py
 echo 'Theme="OMNIS/default.theme"' > squashfs-root/etc/icewm/theme
 # a per-user theme file wins over /etc, so set it for new users too
 cp squashfs-root/etc/icewm/theme squashfs-root/etc/skel/.icewm/theme
+
+# antiX draws its own wallpaper and conky panel on top of ours. Turn them off
+# in its session settings, and apply ours after its session has started.
+install -m 755 "$PROJECT_ROOT/desktop/session/omnis-wallpaper" squashfs-root/usr/local/bin/omnis-wallpaper
+wall=/usr/share/backgrounds/omnis/omnis-blossom.png
+for dir in squashfs-root/etc/desktop-session squashfs-root/etc/skel/.desktop-session \
+           squashfs-root/home/*/.desktop-session \
+           squashfs-root/etc/skel/.icewm squashfs-root/home/*/.icewm; do
+    [ -d "$dir" ] || continue
+    echo "DEBUG: session settings in $dir: $(ls "$dir" | tr '\n' ' ')"
+    for f in desktop-session.conf wallpaper.conf wallpaper-list.conf startup; do
+        [ -f "$dir/$f" ] || continue
+        echo "DEBUG: --- $dir/$f before ---"
+        grep -vE '^[[:space:]]*(#|$)' "$dir/$f" || true
+    done
+    [ ! -f "$dir/desktop-session.conf" ] || \
+        sed -i 's/^LOAD_CONKY=.*/LOAD_CONKY="false"/' "$dir/desktop-session.conf"
+    [ ! -f "$dir/wallpaper.conf" ] || \
+        sed -i 's/^TYPE=.*/TYPE=static/; s/^STYLE=.*/STYLE=fill/' "$dir/wallpaper.conf"
+    [ ! -f "$dir/wallpaper-list.conf" ] || \
+        sed -i -E "s|^([^#=[:space:]]+)=.*|\1=$wall|" "$dir/wallpaper-list.conf"
+    if [ ! -s "$dir/startup" ]; then
+        printf '#!/bin/bash\n' > "$dir/startup"
+        chmod 755 "$dir/startup"
+        chown --reference="$dir" "$dir/startup"
+    fi
+    # before any "exit" line, so it always runs
+    sed -i '1a /usr/local/bin/omnis-wallpaper \&' "$dir/startup"
+done
 
 echo -e "${GREEN}✓ Theme & configs applied${NC}"
 
