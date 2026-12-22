@@ -29,32 +29,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Only what the host needs to unpack and repack the ISO; the apps and
+      # their libraries are built inside the chroot.
       - name: Install dependencies
+        timeout-minutes: 10
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            xorriso \
-            squashfs-tools \
-            wget \
-            curl \
-            rsync \
-            git \
-            cargo \
-            rustc \
-            libgtk-4-dev \
-            libadwaita-1-dev \
-            libgstreamer1.0-dev \
-            libgstreamer-plugins-base1.0-dev \
-            libgstreamer-plugins-bad1.0-dev \
-            gstreamer1.0-plugins-base \
-            gstreamer1.0-plugins-good \
-            gstreamer1.0-plugins-bad \
-            gstreamer1.0-plugins-ugly \
-            libpoppler-glib-dev \
-            libepub-dev \
-            libgdk-pixbuf-2.0-dev \
-            pkg-config \
-            cmake
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y \
+            xorriso squashfs-tools wget curl rsync
 
       - name: Download antiX ISO
         run: |
