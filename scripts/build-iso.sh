@@ -209,8 +209,7 @@ apt install -y --no-install-recommends --fix-missing \
     libreoffice-impress \
     libreoffice-draw \
     libreoffice-math \
-    libreoffice-gtk3 \
-    libreoffice-l10n-en-gb
+    libreoffice-gtk3
 
 # --- Build the OMNIS apps, in-chroot (matching glibc/GTK4/libadwaita ABI) ---
 # Toolchain is build-only: everything apt-installs here is purged again below
@@ -391,7 +390,12 @@ ls -la squashfs-root/chroot-customize.sh
 head -5 squashfs-root/chroot-customize.sh
 
 echo "DEBUG: Entering chroot..."
-chroot squashfs-root /chroot-customize.sh || {
+# Start from a clean environment: the host's USER (e.g. CI's "runner") leaks
+# into antiX's menu triggers otherwise and crashes dpkg inside the chroot.
+env -i HOME=/root USER=root LOGNAME=root TERM=dumb \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    DEBIAN_FRONTEND=noninteractive \
+    chroot squashfs-root /chroot-customize.sh || {
     echo -e "${RED}Chroot customization failed with exit code $?${NC}"
     exit 1
 }
