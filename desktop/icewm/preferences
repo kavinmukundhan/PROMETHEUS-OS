@@ -1,263 +1,35 @@
-# OMNIS OS — IceWM Preferences
-# Core window manager behavior settings
-
-# ============================================================
-# WINDOW MANAGEMENT
-# ============================================================
-FocusMode=click
-RaiseOnFocus=1
-RaiseOnClick=1
-AutoRaise=0
+# OMNIS OS - IceWM preferences (only keys IceWM actually reads)
+FocusMode=1
 SmartPlacement=1
-CenterLarge=1
-CenterNew=1
-IgnoreMaximized=1
-IgnoreFullscreen=1
-SnapDistance=8
-ScreenEdgeSnapDistance=8
-ScreenEdgeMoveDistance=8
-ResizeDirection=both
-ResizeOpacity=0.8
-ResizeShowGrid=1
-MoveOpacity=0.8
-MoveShowGrid=1
 OpaqueMove=0
 OpaqueResize=0
-MoveFromTitleBar=1
-MoveFromToolbar=0
-ResizeFromFrame=1
-ResizeFromCorner=1
 
-# Window layers
-LayerNormal=4
-LayerDesktop=0
-LayerDock=8
-LayerToolbar=6
-LayerMenu=6
-LayerSplash=7
-LayerAboveDock=9
-LayerBelowDock=3
+WorkspaceNames="1"
 
-# ============================================================
-# WORKSPACES
-# ============================================================
-WorkspaceCount=4
-WorkspaceNames="1 2 3 4"
-ShowWorkspaceIndicator=1
-WorkspaceIndicatorFormat="%n"
-LimitSwitcherToCurrentWorkspace=0
-SwitcherShowIcons=1
-SwitcherShowWorkspace=1
-SwitcherShowTitle=1
-
-# ============================================================
-# TASKBAR / PANEL
-# ============================================================
-TaskBarAutoHide=0
-TaskBarShowStartButton=1
-StartButtonLabel="OMNIS"
+# Taskbar, laid out like the mockup: logo, launchers, windows | tray, clock
+ShowTaskBar=1
+TaskBarShowStartMenu=1
 TaskBarShowClock=1
-TaskBarClockFormat="%H:%M  %a %d %b"
-TaskBarClockLFormat="%H:%M:%S  %A %d %B %Y"
-TaskBarShowAPM=1
-TaskBarAPMFormat="%p%%"
-TaskBarShowMailbox=0
-TaskBarShowWindowList=1
-TaskBarShowWorkspaces=1
-TaskBarShowDesktopButton=1
+TimeFormat="%H:%M   %a %d %b"
 TaskBarShowTray=1
-TaskBarTrayIconsMax=16
-TaskBarTrayIconSize=16
-TaskBarWorkspacesLeft=1
-TaskBarWindowListLeft=1
+TaskBarShowAPMAuto=1
+TaskBarShowAPMGraph=1
+TaskBarShowCPUStatus=0
+TaskBarShowMEMStatus=0
+TaskBarShowNetStatus=0
+TaskBarShowMailboxStatus=0
+TaskBarShowWorkspaces=0
+TaskBarShowShowDesktopButton=0
+TaskBarShowWindowListMenu=0
 TaskBarShowCollapseButton=0
 
-# ============================================================
-# MENU
-# ============================================================
-MenuActivateDelay=0.1
-MenuSubmenuDelay=0.1
-MenuMaximalWidth=400
-MenuMaximalHeight=600
-MenuScrollStep=5
-MenuShowIcons=1
-MenuShowTooltips=1
-MenuSubmenuIcon=""
-MenuSeparatorHeight=1
-MenuItemHeight=24
-MenuTitleFontNameXft="Inter:style=Bold:size=10"
-MenuFontNameXft="Inter:style=Regular:size=10"
+IconThemes="Papirus-Dark:Papirus:hicolor"
+ShowThemesMenu=0
 
-# ============================================================
-# QUICKSWITCH (ALT+TAB)
-# ============================================================
-QuickSwitch=1
-QuickSwitchToUrgent=1
-QuickSwitchAllWorkspaces=1
-QuickSwitchShowIcons=1
-QuickSwitchShowWorkspace=1
-QuickSwitchShowTitle=1
-QuickSwitchAllScreen=0
-QuickSwitchTextOnly=0
-QuickSwitchFontNameXft="Inter:style=Medium:size=9"
-QuickSwitchWidth=500
-QuickSwitchHeight=300
-QuickSwitchX=center
-QuickSwitchY=center
-
-# ============================================================
-# TOOLBAR
-# ============================================================
-ToolbarShow=0
-ToolbarAutoHide=0
-ToolbarPosition=BottomCenter
-ToolbarClock=0
-
-# ============================================================
-# WINDOW BUTTONS & TITLEBAR
-# ============================================================
-TitleBarHeight=22
-ButtonHeight=18
-ButtonWidth=18
-BorderSize=1
-FrameBorderWidth=1
-TitleBarLeftJustify=0
-TitleBarDoubleClick=shade
-TitleBarRightClick=menu
-TitleButtonsLeft=""
-TitleButtonsRight="cmi"
-CloseButton=1
-MinimizeButton=1
-MaximizeButton=1
-RollupButton=0
-ClickToFocus=1
-DoubleClickTime=250
-DragThreshold=4
-OpaqueMove=0
-OpaqueResize=0
-MoveFromTitleBar=1
-MoveFromToolbar=0
-ResizeFromFrame=1
-ResizeFromCorner=1
-
-# Snap settings
-SnapDistance=8
-ScreenEdgeSnapDistance=8
-ScreenEdgeMoveDistance=8
-SnapToScreenEdges=1
-
-# ============================================================
-# KEYBOARD (see keys file for bindings)
-# ============================================================
-ModSuper=Mod4
-ModAlt=Mod1
-ModControl=Control
-ModShift=Shift
-
-# ============================================================
-# STARTUP & SHUTDOWN
-# ============================================================
-StartCommand=""
-ShutdownCommand=""
-RebootCommand=""
-LogoutCommand=""
-SaveSession=0
-RestoreSession=0
-
-# ============================================================
-# NETWORK & SYSTEM TRAY
-# ============================================================
-ShowTray=1
-TrayIconsMax=16
-TrayIconSize=16
-TraySpacing=2
-TraySink=1
-TrayShowAll=1
-
-# ============================================================
-# PAGER (WORKSPACE SWITCHER)
-# ============================================================
-PagerShow=1
-PagerPosition=BottomRight
-PagerRows=1
-PagerColumns=4
-PagerShowNumbers=1
-PagerShowNames=1
-PagerShowIcons=0
-PagerWorkspaceCount=4
-PagerTip=1
-PagerFontNameXft="Inter:style=Regular:size=9"
-
-# ============================================================
-# QUICKSWITCH (ALT+TAB) APPEARANCE
-# ============================================================
-QuickSwitchWidth=500
-QuickSwitchHeight=300
-QuickSwitchX=center
-QuickSwitchY=center
-QuickSwitchFontNameXft="Inter:style=Medium:size=9"
-QuickSwitchShowIcons=1
-QuickSwitchShowWorkspace=1
-QuickSwitchShowTitle=1
-QuickSwitchAllWorkspaces=1
-QuickSwitchToUrgent=1
-
-# ============================================================
-# TOOLTIPS
-# ============================================================
-ShowToolTips=1
-ToolTipDelay=0.5
-ToolTipFontNameXft="Inter:style=Regular:size=9"
-ToolTipBackgroundColor="1a1a1a"
-ToolTipTextColor="e8e8e8"
-ToolTipBorderColor="8b0000"
-
-# ============================================================
-# SPLASH SCREEN
-# ============================================================
-SplashScreen=0
-
-# ============================================================
-# COMPOSITOR INTEGRATION (picom)
-# ============================================================
-
-# ============================================================
-# DESKTOP BACKGROUND (read by icewmbg, started by icewm-session)
-# ============================================================
+# Desktop background (painted by icewmbg)
 DesktopBackgroundCenter=0
 DesktopBackgroundScaled=1
 DesktopBackgroundColor="rgb:0D/0D/0D"
 DesktopBackgroundImage="/usr/share/backgrounds/omnis/omnis-blossom.png","/usr/share/backgrounds/omnis/omnis-mountain.png","/usr/share/backgrounds/omnis/omnis-eclipse.png","/usr/share/backgrounds/omnis/omnis-redmoon.png"
 # rotate through the four every 10 minutes (0 = off)
 CycleBackgroundsPeriod=600
-
-# ============================================================
-# ACCESSIBILITY
-# ============================================================
-HighContrast=0
-LargeFonts=0
-LargeCursors=0
-
-# ============================================================
-# POWER MANAGEMENT
-# ============================================================
-APMMonitor=1
-APMFrequency=30
-APMWarningLevel=10
-APMCriticalLevel=3
-
-# ============================================================
-# MISCELLANEOUS
-# ============================================================
-Beep=0
-BeepVolume=0
-DoubleClickTime=250
-DragThreshold=4
-ShowMoveSizeStatus=1
-MoveSizeStatusX=center
-MoveSizeStatusY=center
-MoveSizeStatusFontNameXft="Inter:style=Regular:size=9"
-
-# ============================================================
-# END OF PREFERENCES
-# ============================================================

@@ -584,7 +584,10 @@ clock-format = %H:%M  %a %d %b
 indicators = ~host;~spacer;~clock;~spacer;~session;~a11y;~power
 LIGHTDM_EOF
 
-echo 'Theme="OMNIS"' > squashfs-root/etc/icewm/theme
+rm -f squashfs-root/usr/share/icewm/themes/OMNIS/make_assets.py
+echo 'Theme="OMNIS/default.theme"' > squashfs-root/etc/icewm/theme
+# a per-user theme file wins over /etc, so set it for new users too
+cp squashfs-root/etc/icewm/theme squashfs-root/etc/skel/.icewm/theme
 
 echo -e "${GREEN}✓ Theme & configs applied${NC}"
 

@@ -1,45 +1,5 @@
-﻿# OMNIS OS — IceWM Toolbar / Panel Configuration
-
-# ============================================================
-# TOOLBAR STRUCTURE
-# ============================================================
-# Format: prog "Name" "icon" "command" [tooltip] [workspaces]
-
-# Start button (launcher)
-prog "OMNIS" "OMNIS-logo" rofi -show drun -theme OMNIS
-separator
-
-# Quick launchers
-prog "Terminal" "utilities-terminal" alacritty
-prog "File Manager" "system-file-manager" pcmanfm-qt
-prog "Web Browser" "web-browser" firefox-esr
-prog "Text Editor" "text-editor" featherpad
-prog "Dashboard" "applications-accessories" omnis-dash
-separator
-
-# OMNIS Apps
-prog "Audio" "audio-x-generic" omnis-audio
-prog "Image" "image-x-generic" omnis-image
-prog "Docs" "applications-office" omnis-docs
-prog "Calc" "accessories-calculator" omnis-calc
-prog "Notes" "note" omnis-notes
-separator
-
-# System controls
-prog "Settings" "preferences-system" lxqt-config
-prog "Monitor" "utilities-system-monitor" omnis-monitor
-prog "Control" "preferences-system" omnis-control
-separator
-
-# Volume control
-prog "Audio" "audio-volume-high" pavucontrol-qt
-separator
-
-# Session
-prog "Logout" "system-log-out" icewm-session --logout
-prog "Reboot" "system-reboot" systemctl reboot
-prog "Shutdown" "system-shutdown" systemctl poweroff
-
-# ============================================================
-# END OF TOOLBAR
-# ============================================================
+# OMNIS OS - taskbar launchers
+prog "Terminal" utilities-terminal alacritty
+prog "Files" system-file-manager pcmanfm-qt
+prog "Firefox" firefox-esr firefox-esr
+prog "Text Editor" featherpad featherpad

@@ -1,4 +1,4 @@
-﻿# OMNIS OS — IceWM Application Menu
+# OMNIS OS — IceWM Application Menu
 
 # ============================================================
 # MENU STRUCTURE
@@ -18,14 +18,9 @@ separator
 # --- OMNIS APPS ---
 menu "OMNIS Apps" "applications-other" {
     prog "Audio Player" "audio-x-generic" omnis-audio
-    prog "Image Viewer" "image-x-generic" omnis-image
-    prog "Document Viewer" "applications-office" omnis-docs
     prog "Calculator" "accessories-calculator" omnis-calc
     prog "Notes" "note" omnis-notes
-    prog "Device Link" "network-workgroup" omnis-link
-    prog "Quick Settings" "preferences-system" omnis-control
     prog "System Monitor" "utilities-system-monitor" omnis-monitor
-    prog "Optimize" "system-run" omnis-optimize
 }
 separator
 
@@ -72,7 +67,6 @@ menu "Settings" "preferences-system" {
     prog "Power" "preferences-system-power" lxqt-config-powermanagement
     prog "Session" "preferences-system-session" lxqt-config-session
     separator
-    prog "IceWM Theme" "preferences-desktop-theme" icewm-theme-selector
 }
 
 # --- SYSTEM ---
