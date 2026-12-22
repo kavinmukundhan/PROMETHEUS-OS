@@ -220,16 +220,23 @@ OMNIS_APPS="omnis-audio omnis-notes omnis-calc omnis-monitor omnis-dash"
 # gtk4-rs/glib/libadwaita/gstreamer-player crate versions these apps use.
 # Install a current stable toolchain via rustup instead; it's removed below
 # along with everything else in this block once the binaries are built.
-apt install -y --no-install-recommends --fix-missing \
-    curl \
-    ca-certificates \
-    build-essential \
-    pkg-config \
-    libgtk-4-dev \
-    libadwaita-1-dev \
-    libgstreamer1.0-dev \
-    libgstreamer-plugins-base1.0-dev \
-    libgstreamer-plugins-bad1.0-dev
+BUILD_DEPS="curl ca-certificates build-essential pkg-config libgtk-4-dev
+    libadwaita-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+    libgstreamer-plugins-bad1.0-dev"
+# Only purge afterwards what antiX did not already ship.
+BUILD_ADDED=""
+for pkg in $BUILD_DEPS; do
+    dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "ok installed" || BUILD_ADDED="$BUILD_ADDED $pkg"
+done
+# The antiX mirror sometimes returns an empty file (hash mismatch), so fetch
+# everything first, with retries, and only then install.
+for attempt in 1 2 3 4 5; do
+    apt-get -o Acquire::Retries=5 install -y --no-install-recommends --download-only $BUILD_DEPS && break
+    [ "$attempt" -lt 5 ] || { echo "ERROR: could not download build dependencies"; exit 1; }
+    sleep $((attempt * 30))
+    apt-get update
+done
+apt-get install -y --no-install-recommends $BUILD_DEPS
 
 export RUSTUP_HOME=/opt/omnis-build/rustup
 export CARGO_HOME=/opt/omnis-build/cargo
@@ -254,9 +261,7 @@ echo "DEBUG: apps built OK:$BUILD_OK"
 echo "DEBUG: apps failed:${BUILD_FAILED:- (none)}"
 
 # Remove the build toolchain and sources; keep only the installed binaries.
-apt purge -y curl build-essential pkg-config libgtk-4-dev libadwaita-1-dev \
-    libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-    libgstreamer-plugins-bad1.0-dev 2>/dev/null || true
+[ -z "$BUILD_ADDED" ] || apt purge -y $BUILD_ADDED || true
 apt autoremove -y
 rm -rf /opt/omnis-build /root/.cargo /root/.rustup
 
