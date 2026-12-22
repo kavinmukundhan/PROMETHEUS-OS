@@ -1,4 +1,4 @@
-﻿#!/bin/bash
+#!/bin/bash
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -115,6 +115,15 @@ export DEBIAN_FRONTEND=noninteractive
 echo "DEBUG: Starting chroot customization"
 echo "omnis" > /etc/hostname
 
+# Rebrand the distro identity read by neofetch, lightdm, and anything else
+# that consults /etc/os-release. ID/ID_LIKE/VERSION_* are left untouched so
+# package-manager and compatibility checks that key off Debian still work.
+sed -i -E 's/^PRETTY_NAME=.*/PRETTY_NAME="OMNIS OS"/; s/^NAME=.*/NAME="OMNIS OS"/' /etc/os-release
+
+# Qt apps (pcmanfm-qt, qpdfview, pavucontrol-qt) only pick up the qt5ct
+# theme/palette shipped below if they're told to use it as their platform theme.
+echo "QT_QPA_PLATFORMTHEME=qt5ct" >> /etc/environment
+
 cat > /etc/apt/sources.list << 'APT_EOF'
 deb http://deb.debian.org/debian bookworm main contrib non-free non-free-firmware
 deb http://deb.debian.org/debian bookworm-updates main contrib non-free non-free-firmware
@@ -166,6 +175,7 @@ apt install -y --no-install-recommends --fix-missing \
     dunst \
     htop \
     btop \
+    neofetch \
     pavucontrol-qt \
     pulseaudio \
     pulseaudio-utils \
@@ -402,6 +412,11 @@ mkdir -p squashfs-root/etc/skel/.config/dunst
 mkdir -p squashfs-root/etc/xdg
 mkdir -p squashfs-root/etc/skel/.config/picom
 mkdir -p squashfs-root/etc/lightdm
+mkdir -p squashfs-root/usr/share/backgrounds/omnis
+mkdir -p squashfs-root/usr/share/omnis/branding
+mkdir -p squashfs-root/etc/skel/.config/neofetch
+mkdir -p squashfs-root/usr/share/qt5ct/colors
+mkdir -p squashfs-root/etc/skel/.config/qt5ct
 
 # Create dunst config FIRST
 cat > squashfs-root/etc/dunst/dunstrc << 'DUNST_EOF'
@@ -523,13 +538,45 @@ cp squashfs-root/etc/dunst/dunstrc squashfs-root/etc/skel/.config/dunst/dunstrc
 # Picom (copy after creating)
 cp squashfs-root/etc/xdg/picom.conf squashfs-root/etc/skel/.config/picom.conf
 
+# Wallpaper (IceWM desktop, via icewmbg's DesktopBackgroundImage in
+# desktop/icewm/preferences) and LightDM greeter, same artwork for both.
+cp "$PROJECT_ROOT/branding/wallpaper/omnis-wallpaper.png" \
+    squashfs-root/usr/share/backgrounds/omnis/omnis-wallpaper.png
+cp "$PROJECT_ROOT/branding/wallpaper/omnis-wallpaper-greeter.png" \
+    squashfs-root/usr/share/backgrounds/omnis/omnis-wallpaper-greeter.png
+
+# neofetch: custom ASCII logo shipped system-wide (so it works regardless of
+# per-user skel copying), config shipped to skel so new users get it.
+cp "$PROJECT_ROOT/branding/neofetch/omnis-ascii.txt" \
+    squashfs-root/usr/share/omnis/branding/neofetch-ascii.txt
+cp "$PROJECT_ROOT/branding/neofetch/config.conf" \
+    squashfs-root/etc/skel/.config/neofetch/config.conf
+
+# Show the banner on interactive shell start (appended, not overwritten -
+# Debian's default skel .bashrc already exists and should be kept).
+cat >> squashfs-root/etc/skel/.bashrc << 'BASHRC_EOF'
+
+# OMNIS OS: show the system banner in new interactive terminals
+if [ -n "$PS1" ] && command -v neofetch >/dev/null 2>&1; then
+    neofetch
+fi
+BASHRC_EOF
+
+# qt5ct: theme Qt apps (pcmanfm-qt, qpdfview, pavucontrol-qt) dark/crimson.
+# Needs QT_QPA_PLATFORMTHEME=qt5ct (set in /etc/environment, chroot step) to
+# actually be picked up by those apps.
+cp "$PROJECT_ROOT/branding/qt5ct/omnis-colors.conf" \
+    squashfs-root/usr/share/qt5ct/colors/omnis.conf
+cp "$PROJECT_ROOT/branding/qt5ct/qt5ct.conf" \
+    squashfs-root/etc/skel/.config/qt5ct/qt5ct.conf
+
 # LightDM
 cat > squashfs-root/etc/lightdm/lightdm-gtk-greeter.conf << 'LIGHTDM_EOF'
 [greeter]
 theme-name = Adwaita-dark
 icon-theme-name = Papirus-Dark
 font-name = Inter 10
-background = #0D0D0D
+background = /usr/share/backgrounds/omnis/omnis-wallpaper-greeter.png
 panel-position = bottom
 clock-format = %H:%M  %a %d %b
 indicators = ~host;~spacer;~clock;~spacer;~session;~a11y;~power

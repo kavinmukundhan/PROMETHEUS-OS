@@ -1,4 +1,4 @@
-﻿# OMNIS OS â€” IceWM Theme
+# OMNIS OS — IceWM Theme
 # Cyberpunk / Sci-Fi / Premium Technology aesthetic
 # Colors: Obsidian, Charcoal, Deep Crimson, Dark Red, Luminous Scarlet
 
@@ -20,13 +20,14 @@ TaskBarFontNameXft="Inter:style=Regular:size=9"
 PagerFontNameXft="Inter:style=Regular:size=9"
 
 # ============================================================
-# COLORS â€” PRIMARY PALETTE
+# COLORS — PRIMARY PALETTE
 # ============================================================
 # Backgrounds
+# NOTE: IceWM's actual wallpaper manager (icewmbg) reads DesktopBackgroundImage
+# et al. from the preferences file, not from the theme - see
+# desktop/icewm/preferences. The color below is still used as the fallback
+# root-window color before icewmbg paints the wallpaper.
 ColorNormalWorkspaceBackground="0d0d0d"
-ColorNormalWorkspaceBackgroundImage=""
-ColorNormalWorkspaceBackgroundCenter=0
-ColorNormalWorkspaceBackgroundScaled=0
 
 # Window frames
 ColorNormalFrameOutline="1a1a1a"
@@ -222,4 +223,4 @@ ToolTipBorderColor="8b0000"
 # ============================================================
 # END OF THEME
 # ============================================================
-# OMNIS OS â€” IceWM 3.x+
+# OMNIS OS — IceWM 3.x+

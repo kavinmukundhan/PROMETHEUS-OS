@@ -1,4 +1,4 @@
-﻿# OMNIS OS â€” IceWM Preferences
+# OMNIS OS — IceWM Preferences
 # Core window manager behavior settings
 
 # ============================================================
@@ -220,6 +220,14 @@ SplashScreen=0
 # ============================================================
 # COMPOSITOR INTEGRATION (picom)
 # ============================================================
+
+# ============================================================
+# DESKTOP BACKGROUND (read by icewmbg, started by icewm-session)
+# ============================================================
+DesktopBackgroundCenter=0
+DesktopBackgroundScaled=1
+DesktopBackgroundColor="rgb:0D/0D/0D"
+DesktopBackgroundImage="/usr/share/backgrounds/omnis/omnis-wallpaper.png"
 
 # ============================================================
 # ACCESSIBILITY
