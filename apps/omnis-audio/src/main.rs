@@ -13,7 +13,7 @@ use gtk4::subclass::prelude::ObjectSubclassIsExt;
 use gtk4::{
     Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, Label,
     ListBox, ListBoxRow, Orientation, Picture, Scale, ScrolledWindow,
-    Separator, FileDialog, DropTarget, gdk,
+    Separator, DropTarget, gdk,
 };
 use gstreamer::{self as gst, prelude::*};
 use gstreamer_player as gst_player;
@@ -494,10 +494,16 @@ impl OmnisAudioWindow {
     }
 
     fn open_file_dialog(&self) {
-        let dialog = FileDialog::new();
-        dialog.set_title("Add Audio Files");
+        // FileChooserNative, because FileDialog needs GTK 4.10 and bookworm has 4.8
+        let dialog = gtk4::FileChooserNative::new(
+            Some("Add Audio Files"),
+            Some(self),
+            gtk4::FileChooserAction::Open,
+            Some("Add"),
+            Some("Cancel"),
+        );
         dialog.set_modal(true);
-        let filters: gio::ListStore = gio::ListStore::new::<gtk4::FileFilter>();
+        dialog.set_select_multiple(true);
         let filter = gtk4::FileFilter::new();
         filter.set_name(Some("Audio Files"));
         filter.add_mime_type("audio/mpeg");
@@ -507,12 +513,15 @@ impl OmnisAudioWindow {
         filter.add_mime_type("audio/x-wav");
         filter.add_mime_type("audio/mp4");
         filter.add_mime_type("audio/x-m4a");
-        filters.append(&filter);
-        dialog.set_filters(Some(&filters));
+        dialog.add_filter(&filter);
 
-        dialog.open_multiple(Some(self), None::<&gio::Cancellable>, clone!(@weak self as window => move |result| {
-            if let Ok(files) = result {
-                for file in files.iter::<gio::File>().flatten() {
+        // the response closure holds the dialog, keeping it alive while open
+        let keep = std::cell::RefCell::new(Some(dialog.clone()));
+        let window = self.downgrade();
+        dialog.connect_response(move |dialog, response| {
+            if let (gtk4::ResponseType::Accept, Some(window)) = (response, window.upgrade()) {
+                let files = dialog.files();
+                for file in (0..files.n_items()).filter_map(|i| files.item(i).and_downcast::<gio::File>()) {
                     if let Some(path) = file.path() {
                         if Self::is_audio_file(&path) {
                             window.add_file(path);
@@ -520,7 +529,9 @@ impl OmnisAudioWindow {
                     }
                 }
             }
-        }));
+            keep.borrow_mut().take();
+        });
+        dialog.show();
     }
 
     fn is_audio_file(path: &std::path::Path) -> bool {

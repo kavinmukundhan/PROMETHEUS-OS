@@ -257,12 +257,14 @@ for app in $OMNIS_APPS; do
         install -m 755 "/opt/omnis-build/apps/$app/target/release/$app" "/usr/local/bin/$app"
         BUILD_OK="$BUILD_OK $app"
     else
-        echo "WARNING: $app failed to build - omitted from this image, not failing the whole ISO"
+        echo "WARNING: $app failed to build - the build will stop after trying the rest"
         BUILD_FAILED="$BUILD_FAILED $app"
     fi
 done
 echo "DEBUG: apps built OK:$BUILD_OK"
 echo "DEBUG: apps failed:${BUILD_FAILED:- (none)}"
+# A missing app is a broken image, not a warning.
+[ -z "$BUILD_FAILED" ] || exit 1
 
 rm -f /etc/apt/preferences.d/omnis-build-headers
 

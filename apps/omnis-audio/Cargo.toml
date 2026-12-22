@@ -6,9 +6,9 @@ description = "OMNIS OS - Minimalist Audio Player"
 license = "MIT"
 
 [dependencies]
-gtk4 = { version = "0.8", features = ["v4_10"] }
-glib = { version = "0.19", features = ["v2_78"] }
-gio = { version = "0.19", features = ["v2_78"] }
+gtk4 = { version = "0.8", features = ["v4_8"] }
+glib = { version = "0.19", features = ["v2_74"] }
+gio = { version = "0.19", features = ["v2_74"] }
 adw = { package = "libadwaita", version = "0.6", features = ["v1_2"] }
 gstreamer = { version = "0.22", features = ["v1_22"] }
 gstreamer-app = { version = "0.22", features = ["v1_22"] }
