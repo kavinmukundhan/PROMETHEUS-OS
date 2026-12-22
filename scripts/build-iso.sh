@@ -540,10 +540,8 @@ cp squashfs-root/etc/xdg/picom.conf squashfs-root/etc/skel/.config/picom.conf
 
 # Wallpaper (IceWM desktop, via icewmbg's DesktopBackgroundImage in
 # desktop/icewm/preferences) and LightDM greeter, same artwork for both.
-cp "$PROJECT_ROOT/branding/wallpaper/omnis-wallpaper.png" \
-    squashfs-root/usr/share/backgrounds/omnis/omnis-wallpaper.png
-cp "$PROJECT_ROOT/branding/wallpaper/omnis-wallpaper-greeter.png" \
-    squashfs-root/usr/share/backgrounds/omnis/omnis-wallpaper-greeter.png
+cp "$PROJECT_ROOT"/branding/wallpaper/omnis-*.png \
+    squashfs-root/usr/share/backgrounds/omnis/
 
 # neofetch: custom ASCII logo shipped system-wide (so it works regardless of
 # per-user skel copying), config shipped to skel so new users get it.

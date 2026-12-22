@@ -227,7 +227,9 @@ SplashScreen=0
 DesktopBackgroundCenter=0
 DesktopBackgroundScaled=1
 DesktopBackgroundColor="rgb:0D/0D/0D"
-DesktopBackgroundImage="/usr/share/backgrounds/omnis/omnis-wallpaper.png"
+DesktopBackgroundImage="/usr/share/backgrounds/omnis/omnis-blossom.png","/usr/share/backgrounds/omnis/omnis-mountain.png","/usr/share/backgrounds/omnis/omnis-eclipse.png","/usr/share/backgrounds/omnis/omnis-redmoon.png"
+# rotate through the four every 10 minutes (0 = off)
+CycleBackgroundsPeriod=600
 
 # ============================================================
 # ACCESSIBILITY

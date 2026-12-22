@@ -1,101 +1,85 @@
 #!/usr/bin/env python3
-"""Build the OMNIS wallpaper from the owner's own desktop mockup.
+"""Build the OMNIS wallpapers from the owner's own desktop mockups.
 
-Pixels outside the UI overlays are kept untouched at native resolution.
-Areas hidden behind windows/panels are rebuilt from neighbouring artwork.
+Everything outside the UI overlays keeps the original pixels. Areas hidden
+behind windows and panels are reconstructed with the LaMa inpainting model
+(big-lama.pt from github.com/enesmsahin/simple-lama-inpainting, v0.1.0).
+
+Usage: extract_wallpaper.py /path/to/big-lama.pt   (needs torch, opencv, PIL)
+The PNGs are committed, so the ISO build itself does not run this.
 """
+import sys
 from pathlib import Path
+
 import cv2
 import numpy as np
+import torch
 
 HERE = Path(__file__).resolve().parent
-src = cv2.imread(str(HERE / "source" / "mockup-desktop.png"))
-H, W = src.shape[:2]
-out = src.astype(np.float32)
+
+# x0, y0, x1, y1 of every UI overlay, in the 1672x941 mockups
+MASKS = {
+    "blossom": [(22, 5, 245, 45), (1380, 6, 1658, 44), (28, 78, 704, 460),
+                (20, 484, 534, 866), (1342, 66, 1658, 356),
+                (1324, 774, 1660, 862), (0, 874, 1672, 941)],
+    "mountain": [(17, 14, 669, 424), (1110, 28, 1655, 464),
+                 (14, 450, 483, 892), (0, 876, 1672, 941)],
+    "eclipse": [(0, 0, 306, 54), (16, 56, 471, 341), (1068, 17, 1454, 368),
+                (1484, 16, 1662, 323), (16, 532, 420, 871),
+                (0, 883, 1672, 941)],
+    "redmoon": [(0, 0, 462, 40), (1386, 6, 1660, 38), (16, 55, 625, 391),
+                (17, 427, 523, 848), (1437, 56, 1657, 387),
+                (1178, 448, 1656, 842), (0, 877, 1672, 941)],
+}
 
 
-def pingpong(strip, width):
-    """Mirror-tile `strip` leftwards until it covers `width` columns."""
-    parts, flip, total = [], True, 0
-    while total < width:
-        parts.insert(0, strip[:, ::-1] if flip else strip)
-        total += strip.shape[1]
-        flip = not flip
-    return np.concatenate(parts, axis=1)[:, -width:]
+def inpaint(model, img, boxes):
+    h, w = img.shape[:2]
+    mask = np.zeros((h, w), np.uint8)
+    for x0, y0, x1, y1 in boxes:
+        mask[y0:y1, x0:x1] = 255
+    ph, pw = (-h) % 8, (-w) % 8
+    pad = ((0, ph), (0, pw))
+    x = np.pad(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), pad + ((0, 0),), "symmetric")
+    m = np.pad(mask, pad, "symmetric")
+    with torch.inference_mode():
+        y = model(torch.from_numpy(x).permute(2, 0, 1)[None].float() / 255,
+                  torch.from_numpy(m)[None, None].gt(0).float())
+    y = (y[0].permute(1, 2, 0).numpy() * 255).clip(0, 255).astype(np.uint8)
+    y = cv2.cvtColor(y[:h, :w], cv2.COLOR_RGB2BGR)
+    soft = np.maximum(cv2.GaussianBlur(mask, (9, 9), 0), mask)[..., None] / 255.0
+    return (img * (1 - soft) + y * soft).round().astype(np.uint8)
 
 
-def blend(layer, mask, feather):
-    global out
-    k = feather * 2 + 1
-    soft = cv2.GaussianBlur(mask, (k, k), feather / 2)
-    soft = np.maximum(soft, mask)[..., None]  # overlay stays fully covered
-    out = out * (1 - soft) + layer * soft
+def fix_eclipse_tagline(model, img):
+    """The mockup's tagline has garbled letters; redraw it cleanly."""
+    from PIL import Image, ImageDraw, ImageFont
+    img = inpaint(model, img, [(478, 450, 786, 472)])
+    pil = Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+    draw = ImageDraw.Draw(pil)
+    font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Medium.otf", 13)
+    text, x0, x1 = "THE ART OF ESSENTIAL.", 489, 773
+    widths = [draw.textlength(c, font=font) for c in text]
+    gap = (x1 - x0 - sum(widths)) / (len(text) - 1)
+    x = x0
+    for c, cw in zip(text, widths):
+        draw.text((x, 461), c, font=font, fill=(205, 170, 170), anchor="lm")
+        x += cw + gap
+    return cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
 
 
-def box(x0, y0, x1, y1):
-    m = np.zeros((H, W), np.float32)
-    m[y0:y1, x0:x1] = 1
-    return m
+def main():
+    model = torch.jit.load(sys.argv[1], map_location="cpu").eval()
+    for name, boxes in MASKS.items():
+        img = cv2.imread(str(HERE / "source" / f"mockup-{name}.png"))
+        out = inpaint(model, img, boxes)
+        if name == "eclipse":
+            out = fix_eclipse_tagline(model, out)
+        # the model leaves a speck in the extreme corner of dark images
+        out[:24, :36] = cv2.GaussianBlur(out[30:54, :36], (9, 9), 0)
+        cv2.imwrite(str(HERE / f"omnis-{name}.png"), out)
+        print("wrote", name)
 
 
-# 1. Left side (terminal + app menu): extend the sky/city leftwards.
-upper, lower = out.copy(), out.copy()
-upper[:, :708] = pingpong(out[:, 708:890], 708)
-
-# The railing slopes, so level it, mirror-tile, then restore the slope;
-# that keeps it one straight line instead of a zig-zag.
-SLOPE, X0 = 0.205, 536
-xs, ys = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
-weight = np.clip((ys - 450) / 110, 0, 1)
-tilt = SLOPE * (xs - X0) * weight
-
-
-def warp(img, offset):
-    return cv2.remap(img, xs, ys + offset.astype(np.float32), cv2.INTER_LINEAR,
-                     borderMode=cv2.BORDER_REFLECT)
-
-
-# Replace the taskbar with reflection first so the warp can't sample it.
-clean = out.copy()
-clean[874:] = out[874 - (H - 874):874][::-1] * 0.8
-level = warp(clean, tilt)
-level[:, :X0] = pingpong(level[:, X0:X0 + 190], X0)
-lower[:, :X0] = warp(level, -tilt)[:, :X0]
-
-ramp = np.clip((ys - 440) / 70, 0, 1)[..., None]
-fill = upper * (1 - ramp) + lower * ramp
-shade = np.clip(0.3 + 0.7 * np.arange(W) / 708, 0, 1)[None, :, None]
-fill = fill * shade
-blend(fill, np.maximum(box(0, 76, 708, 464), box(0, 464, 536, H)), 26)
-
-# 2. System monitor panel (top right): smooth night sky, lightly grained.
-img = np.clip(out, 0, 255).astype(np.uint8)
-panel = (box(1340, 62, 1664, 362) * 255).astype(np.uint8)
-fill = cv2.inpaint(img, panel, 12, cv2.INPAINT_TELEA).astype(np.float32)
-fill = cv2.GaussianBlur(fill, (0, 0), 7)
-fill += np.random.default_rng(7).normal(0, 1.6, (H, W, 1))
-blend(fill, box(1341, 62, 1664, 362), 14)
-
-# 3. Welcome toast (bottom right): reflect the city above it into the floor.
-top = 772
-fill = out.copy()
-fill[top:] = out[top - (H - top):top][::-1] * np.linspace(0.9, 0.45, H - top)[:, None, None]
-blend(fill, box(1324, top + 2, W, H), 10)
-
-# 4. Top bar text and status icons only (blossoms and beam stay original).
-img = np.clip(out, 0, 255).astype(np.uint8)
-mask = np.zeros((H, W), np.uint8)
-for x0, y0, x1, y1 in [(24, 6, 244, 44), (1382, 8, 1656, 42)]:
-    mask[y0:y1, x0:x1] = 255
-out = cv2.inpaint(img, mask, 6, cv2.INPAINT_TELEA).astype(np.float32)
-
-# 5. Taskbar: continue the wet-floor reflection downwards.
-edge = 874
-fill = out.copy()
-fill[edge:] = out[edge - (H - edge):edge][::-1] * np.linspace(0.95, 0.6, H - edge)[:, None, None]
-blend(fill, box(0, edge + 2, W, H), 5)
-
-result = np.clip(out, 0, 255).astype(np.uint8)
-for name in ("omnis-wallpaper.png", "omnis-wallpaper-greeter.png"):
-    cv2.imwrite(str(HERE / name), result)
-print(f"wrote {W}x{H}")
+if __name__ == "__main__":
+    main()
