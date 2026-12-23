@@ -62,7 +62,7 @@ menu "Settings" "preferences-system" {
     prog "Keyboard" "preferences-desktop-keyboard" lxqt-config-input
     prog "Mouse" "preferences-desktop-mouse" lxqt-config-input
     prog "Monitor" "preferences-desktop-display" lxqt-config-monitor
-    prog "Network" "preferences-system-network" nm-connection-editor
+    prog "Network" "preferences-system-network" omnis-network
     prog "Audio" "preferences-sound" pavucontrol-qt
     prog "Power" "preferences-system-power" lxqt-config-powermanagement
     prog "Session" "preferences-system-session" lxqt-config-session

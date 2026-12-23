@@ -1,0 +1,6 @@
+#!/bin/bash
+# Open whichever connman front end antiX ships.
+for tool in cmst connman-gtk connman-ui-gtk; do
+    command -v "$tool" >/dev/null && exec "$tool"
+done
+exec alacritty -e sudo ceni

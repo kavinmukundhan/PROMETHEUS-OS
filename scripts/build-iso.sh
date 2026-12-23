@@ -91,7 +91,10 @@ mount --bind /sys squashfs-root/sys
 mount --bind /run squashfs-root/run
 
 # Handle dangling resolv.conf symlink
-rm -f squashfs-root/etc/resolv.conf
+# Set antiX's own file aside: the build host's DNS must not ship in the image.
+if [ -e squashfs-root/etc/resolv.conf ] || [ -L squashfs-root/etc/resolv.conf ]; then
+    mv squashfs-root/etc/resolv.conf resolv.conf.antix
+fi
 cp /etc/resolv.conf squashfs-root/etc/resolv.conf
 
 # Stage the OMNIS app sources for an in-chroot build (see Step 3). Building
@@ -181,8 +184,6 @@ apt install -y --no-install-recommends --fix-missing \
     pulseaudio \
     pulseaudio-utils \
     alsa-utils \
-    network-manager-gnome \
-    nm-tray \
     wireguard-tools \
     zram-tools \
     clipit \
@@ -644,6 +645,18 @@ echo -e "${BLUE}=== Step 5: Cleanup Chroot ===${NC}"
 umount squashfs-root/dev/pts squashfs-root/dev squashfs-root/proc squashfs-root/sys squashfs-root/run 2>/dev/null || true
 
 rm -f squashfs-root/chroot-customize.sh
+
+rm -f squashfs-root/etc/resolv.conf
+if [ -e resolv.conf.antix ] || [ -L resolv.conf.antix ]; then
+    mv resolv.conf.antix squashfs-root/etc/resolv.conf
+fi
+
+# antiX networks with connman; a second network manager fights it.
+if [ -e squashfs-root/usr/sbin/NetworkManager ]; then
+    echo -e "${RED}NetworkManager ended up in the image${NC}"
+    exit 1
+fi
+install -m 755 "$PROJECT_ROOT/desktop/session/omnis-network" squashfs-root/usr/local/bin/omnis-network
 
 echo -e "${GREEN}✓ Chroot cleaned up${NC}"
 
