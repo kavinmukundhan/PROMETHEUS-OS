@@ -81,6 +81,23 @@ impl OmnisCalcWindow {
         glib::Object::builder().property("application", app).build()
     }
 
+    fn bind_key(&self, shortcuts: &gtk4::ShortcutController, keys: &str, run: fn(&Self)) {
+        let action = gtk4::CallbackAction::new(clone!(@weak self as window => @default-return glib::Propagation::Stop, move |_, _| {
+            run(&window);
+            glib::Propagation::Stop
+        }));
+        shortcuts.add_shortcut(gtk4::Shortcut::new(
+            gtk4::ShortcutTrigger::parse_string(keys),
+            Some(action),
+        ));
+    }
+
+    fn show_mode(&self, name: &str) {
+        if let Some(stack) = self.imp().stack.borrow().as_ref() {
+            stack.set_visible_child_name(name);
+        }
+    }
+
     fn setup_ui(&self) {
         let imp = self.imp();
 
@@ -139,18 +156,15 @@ impl OmnisCalcWindow {
         display_box.set_margin_start(16);
         display_box.set_margin_end(16);
         display_box.append(&display);
-        main_box.prepend(&display_box); // Above header
+        // header, then display, then the button grids
+        display.set_hexpand(true);
+        main_box.append(&display_box);
+        main_box.append(&stack);
 
         // Keyboard shortcuts
         let shortcuts = gtk4::ShortcutController::new();
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>1").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.mode-scientific").unwrap()),
-        ));
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>2").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.mode-programmer").unwrap()),
-        ));
+        self.bind_key(&shortcuts, "<ctrl>1", |w| { w.show_mode("scientific") });
+        self.bind_key(&shortcuts, "<ctrl>2", |w| { w.show_mode("programmer") });
         self.add_controller(shortcuts);
     }
 
@@ -158,6 +172,7 @@ impl OmnisCalcWindow {
         let grid = Grid::new();
         grid.set_row_spacing(4);
         grid.set_column_spacing(4);
+        grid.set_column_homogeneous(true);
         grid.set_margin_top(8);
         grid.set_margin_bottom(16);
         grid.set_margin_start(16);
@@ -203,6 +218,7 @@ impl OmnisCalcWindow {
         let grid = Grid::new();
         grid.set_row_spacing(4);
         grid.set_column_spacing(4);
+        grid.set_column_homogeneous(true);
         grid.set_margin_top(8);
         grid.set_margin_bottom(16);
         grid.set_margin_start(16);
@@ -518,7 +534,7 @@ impl OmnisCalcWindow {
 fn build_ui(application: &Application) -> OmnisCalcWindow {
     let window = OmnisCalcWindow::new(application);
     window.set_title(Some("OMNIS Calc"));
-    window.set_default_size(400, 550);
+    window.set_default_size(420, 620);
     window.set_resizable(false);
 
     let css_provider = gtk4::CssProvider::new();
@@ -540,6 +556,8 @@ fn main() {
         .build();
 
     application.connect_activate(|app| {
+        adw::init().expect("libadwaita");
+        adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
         let window = build_ui(app);
         window.present();
     });

@@ -1,11 +1,11 @@
 /* OMNIS Dash - Cyberpunk Theme */
 
 window { background-color: #0D0D0D; color: #E8E8E8; }
-.headerbar { background-color: #1A1A1A; border-bottom: 1px solid #8B0000; }
+headerbar { background-color: #1A1A1A; border-bottom: 1px solid #8B0000; }
 
 .dash-title { font-weight: bold; font-size: 24px; color: #FF2400; letter-spacing: 2px; }
 
-.dash-search { background: #0D0D0D; color: #E8E8E8; border: 1px solid #8B0000; border-radius: 8px; padding: 10px 16px; font-size: 14px; width: 400px; }
+.dash-search { background: #0D0D0D; color: #E8E8E8; border: 1px solid #8B0000; border-radius: 8px; padding: 10px 16px; font-size: 14px; min-width: 400px; }
 .dash-search:focus { border-color: #FF2400; outline: none; }
 
 .stats-bar { background: #1A1A1A; border: 1px solid #333; border-radius: 12px; padding: 16px 24px; }

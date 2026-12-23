@@ -5,12 +5,12 @@ window {
     color: #E8E8E8;
 }
 
-.headerbar {
+headerbar {
     background-color: #1A1A1A;
     border-bottom: 1px solid #8B0000;
 }
 
-.headerbar button {
+headerbar button {
     background-color: transparent;
     color: #E8E8E8;
     border: 1px solid #8B0000;
@@ -18,12 +18,12 @@ window {
     padding: 4px 12px;
 }
 
-.headerbar button:hover {
+headerbar button:hover {
     background-color: #8B0000;
     color: #FF2400;
 }
 
-.headerbar button:active {
+headerbar button:active {
     background-color: #FF2400;
     color: #0D0D0D;
 }

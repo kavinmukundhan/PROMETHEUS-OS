@@ -91,6 +91,17 @@ impl OmnisNotesWindow {
         glib::Object::builder().property("application", app).build()
     }
 
+    fn bind_key(&self, shortcuts: &gtk4::ShortcutController, keys: &str, run: fn(&Self)) {
+        let action = gtk4::CallbackAction::new(clone!(@weak self as window => @default-return glib::Propagation::Stop, move |_, _| {
+            run(&window);
+            glib::Propagation::Stop
+        }));
+        shortcuts.add_shortcut(gtk4::Shortcut::new(
+            gtk4::ShortcutTrigger::parse_string(keys),
+            Some(action),
+        ));
+    }
+
     fn setup_ui(&self) {
         let imp = self.imp();
 
@@ -221,18 +232,9 @@ impl OmnisNotesWindow {
 
         // Keyboard shortcuts
         let shortcuts = gtk4::ShortcutController::new();
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>n").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.new-note").unwrap()),
-        ));
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>s").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.save").unwrap()),
-        ));
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>f").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.search").unwrap()),
-        ));
+        self.bind_key(&shortcuts, "<ctrl>n", |w| { w.new_note() });
+        self.bind_key(&shortcuts, "<ctrl>s", |w| { w.save_current_note() });
+        self.bind_key(&shortcuts, "<ctrl>f", |w| { if let Some(e) = w.imp().search_entry.borrow().as_ref() { e.grab_focus(); } });
         self.add_controller(shortcuts);
 
         // Auto-save timer
@@ -244,7 +246,8 @@ impl OmnisNotesWindow {
 
         // Load first note
         self.refresh_sidebar();
-        if let Some(first_id) = imp.notes.borrow().keys().next().cloned() {
+        let first_id = imp.notes.borrow().keys().next().cloned();
+        if let Some(first_id) = first_id {
             self.load_note(&first_id);
         }
     }
@@ -304,7 +307,10 @@ impl OmnisNotesWindow {
 
     fn load_note(&self, id: &str) {
         let imp = self.imp();
-        if let Some(note) = imp.notes.borrow().get(id).cloned() {
+        // bind first: a borrow inside `if let` lasts the whole block, and setting
+        // the text below re-enters and borrows the notes mutably
+        let note = imp.notes.borrow().get(id).cloned();
+        if let Some(note) = note {
             *imp.current_note_id.borrow_mut() = Some(id.to_string());
 
             if let Some(entry) = imp.title_entry.borrow().as_ref() {
@@ -328,8 +334,8 @@ impl OmnisNotesWindow {
             if let Some(note) = imp.notes.borrow_mut().get_mut(&id) {
                 note.title = title;
                 note.modified = Local::now();
-                self.refresh_sidebar();
             }
+            self.refresh_sidebar();
         }
     }
 
@@ -449,6 +455,8 @@ fn main() {
         .build();
 
     application.connect_activate(|app| {
+        adw::init().expect("libadwaita");
+        adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
         let window = build_ui(app);
         window.present();
     });

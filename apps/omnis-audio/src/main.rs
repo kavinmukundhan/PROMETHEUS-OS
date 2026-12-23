@@ -100,6 +100,32 @@ impl OmnisAudioWindow {
         *self.imp().player.borrow_mut() = Some(player);
     }
 
+    fn bind_key(&self, shortcuts: &gtk4::ShortcutController, keys: &str, run: fn(&Self)) {
+        let action = gtk4::CallbackAction::new(clone!(@weak self as window => @default-return glib::Propagation::Stop, move |_, _| {
+            run(&window);
+            glib::Propagation::Stop
+        }));
+        shortcuts.add_shortcut(gtk4::Shortcut::new(
+            gtk4::ShortcutTrigger::parse_string(keys),
+            Some(action),
+        ));
+    }
+
+    fn nudge_seek(&self, secs: f64) {
+        if let Some(player) = self.imp().player.borrow().as_ref() {
+            if let Some(pos) = player.position() {
+                let target = (pos.nseconds() as f64 + secs * 1e9).max(0.0);
+                player.seek(gst::ClockTime::from_nseconds(target as u64));
+            }
+        }
+    }
+
+    fn nudge_volume(&self, step: f64) {
+        if let Some(scale) = self.imp().volume_scale.borrow().as_ref() {
+            scale.set_value(scale.value() + step);
+        }
+    }
+
     fn setup_ui(&self) {
         let imp = self.imp();
 
@@ -363,30 +389,12 @@ impl OmnisAudioWindow {
 
     fn setup_shortcuts(&self) {
         let shortcuts = gtk4::ShortcutController::new();
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("space").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.play-pause").unwrap()),
-        ));
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("<ctrl>o").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.open").unwrap()),
-        ));
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("Left").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.seek-backward").unwrap()),
-        ));
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("Right").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.seek-forward").unwrap()),
-        ));
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("Up").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.volume-up").unwrap()),
-        ));
-        shortcuts.add_shortcut(gtk4::Shortcut::new(
-            Some(gtk4::ShortcutTrigger::parse_string("Down").unwrap()),
-            Some(gtk4::ShortcutAction::parse_string("window.volume-down").unwrap()),
-        ));
+        self.bind_key(&shortcuts, "space", |w| { let playing = *w.imp().is_playing.borrow(); if playing { w.pause() } else { w.play() } });
+        self.bind_key(&shortcuts, "<ctrl>o", |w| { w.open_file_dialog() });
+        self.bind_key(&shortcuts, "Left", |w| { w.nudge_seek(-10.0) });
+        self.bind_key(&shortcuts, "Right", |w| { w.nudge_seek(10.0) });
+        self.bind_key(&shortcuts, "Up", |w| { w.nudge_volume(0.05) });
+        self.bind_key(&shortcuts, "Down", |w| { w.nudge_volume(-0.05) });
         self.add_controller(shortcuts);
     }
 
@@ -609,6 +617,8 @@ fn main() {
         .build();
 
     application.connect_activate(|app| {
+        adw::init().expect("libadwaita");
+        adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
         let window = build_ui(app);
         window.present();
     });

@@ -98,19 +98,19 @@ impl OmnisMonitorWindow {
         content.set_vexpand(true);
 
         // CPU
-        let (cpu_bar, cpu_lbl) = Self::make_meter_row("CPU", "🖥", imp.cpu_usage.clone(), imp.cpu_label.clone());
+        let (cpu_bar, cpu_lbl) = Self::make_meter_row("CPU", "🖥", &imp.cpu_usage, &imp.cpu_label);
         content.append(&cpu_bar);
 
         // RAM
-        let (ram_bar, ram_lbl) = Self::make_meter_row("RAM", "🧠", imp.ram_usage.clone(), imp.ram_label.clone());
+        let (ram_bar, ram_lbl) = Self::make_meter_row("RAM", "🧠", &imp.ram_usage, &imp.ram_label);
         content.append(&ram_bar);
 
         // Swap/ZRAM
-        let (swap_bar, swap_lbl) = Self::make_meter_row("ZRAM", "💾", imp.swap_usage.clone(), imp.swap_label.clone());
+        let (swap_bar, swap_lbl) = Self::make_meter_row("ZRAM", "💾", &imp.swap_usage, &imp.swap_label);
         content.append(&swap_bar);
 
         // Disk
-        let (disk_bar, disk_lbl) = Self::make_meter_row("Disk", "💿", imp.disk_usage.clone(), imp.disk_label.clone());
+        let (disk_bar, disk_lbl) = Self::make_meter_row("Disk", "💿", &imp.disk_usage, &imp.disk_label);
         content.append(&disk_bar);
 
         // Network
@@ -163,8 +163,8 @@ impl OmnisMonitorWindow {
 
     fn make_meter_row(
         label: &str, icon: &str,
-        bar_cell: RefCell<Option<ProgressBar>>,
-        label_cell: RefCell<Option<Label>>,
+        bar_cell: &RefCell<Option<ProgressBar>>,
+        label_cell: &RefCell<Option<Label>>,
     ) -> (GtkBox, Label) {
         let row = GtkBox::new(Orientation::Horizontal, 12);
         row.add_css_class("meter-row");
@@ -318,6 +318,8 @@ fn main() {
         .build();
 
     application.connect_activate(|app| {
+        adw::init().expect("libadwaita");
+        adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
         let window = build_ui(app);
         window.present();
     });

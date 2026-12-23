@@ -110,9 +110,9 @@ impl OmnisDashWindow {
         let stats_box = GtkBox::new(Orientation::Horizontal, 24);
         stats_box.add_css_class("stats-bar");
 
-        let cpu_box = Self::make_stat_widget("CPU", "0%", imp.cpu_label.clone());
-        let ram_box = Self::make_stat_widget("RAM", "0%", imp.ram_label.clone());
-        let time_box = Self::make_stat_widget("TIME", "00:00", imp.time_label.clone());
+        let cpu_box = Self::make_stat_widget("CPU", "0%", &imp.cpu_label);
+        let ram_box = Self::make_stat_widget("RAM", "0%", &imp.ram_label);
+        let time_box = Self::make_stat_widget("TIME", "00:00", &imp.time_label);
 
         stats_box.append(&cpu_box);
         stats_box.append(&ram_box);
@@ -155,7 +155,7 @@ impl OmnisDashWindow {
         }));
     }
 
-    fn make_stat_widget(label: &str, initial: &str, label_cell: RefCell<Option<Label>>) -> GtkBox {
+    fn make_stat_widget(label: &str, initial: &str, label_cell: &RefCell<Option<Label>>) -> GtkBox {
         let box_ = GtkBox::new(Orientation::Vertical, 4);
         box_.add_css_class("stat-widget");
 
@@ -183,7 +183,7 @@ impl OmnisDashWindow {
                 ("Image Viewer", "image-x-generic", "omnis-image"),
                 ("Documents", "applications-office", "omnis-docs"),
                 ("Calculator", "accessories-calculator", "omnis-calc"),
-                ("Notes", "note", "omnis-notes"),
+                ("Notes", "accessories-text-editor", "omnis-notes"),
                 ("System Monitor", "utilities-system-monitor", "omnis-monitor"),
                 ("Quick Settings", "preferences-system", "omnis-control"),
                 ("Device Link", "network-workgroup", "omnis-link"),
@@ -194,6 +194,9 @@ impl OmnisDashWindow {
             ];
 
             for (name, icon, cmd) in apps {
+                if glib::find_program_in_path(cmd).is_none() {
+                    continue;
+                }
                 let child = FlowBoxChild::new();
                 let btn = Button::new();
                 btn.add_css_class("app-button");
@@ -308,6 +311,8 @@ fn main() {
         .build();
 
     application.connect_activate(|app| {
+        adw::init().expect("libadwaita");
+        adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
         let window = build_ui(app);
         window.present();
     });

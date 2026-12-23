@@ -586,6 +586,11 @@ cp "$PROJECT_ROOT/branding/qt5ct/omnis-colors.conf" \
 cp "$PROJECT_ROOT/branding/qt5ct/qt5ct.conf" \
     squashfs-root/etc/skel/.config/qt5ct/qt5ct.conf
 
+# GTK4 (the OMNIS apps) reads its icon theme from here
+mkdir -p squashfs-root/etc/skel/.config/gtk-4.0
+printf '[Settings]\ngtk-icon-theme-name=Papirus-Dark\ngtk-font-name=Inter 10\ngtk-application-prefer-dark-theme=0\n' \
+    > squashfs-root/etc/skel/.config/gtk-4.0/settings.ini
+
 # LightDM
 cat > squashfs-root/etc/lightdm/lightdm-gtk-greeter.conf << 'LIGHTDM_EOF'
 [greeter]
