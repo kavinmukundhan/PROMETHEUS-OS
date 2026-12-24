@@ -211,7 +211,19 @@ apt install -y --no-install-recommends --fix-missing \
     libreoffice-impress \
     libreoffice-draw \
     libreoffice-math \
-    libreoffice-gtk3
+    libreoffice-gtk3 \
+    libreoffice-style-sifr \
+    webext-ublock-origin-firefox \
+    netsurf-gtk \
+    xdotool \
+    gnome-keyring \
+    pocketsphinx \
+    pocketsphinx-en-us \
+    libnotify-bin \
+    libnss3 \
+    libgbm1 \
+    libasound2 \
+    libgtk-3-0
 
 # --- Build the OMNIS apps, in-chroot (matching glibc/GTK4/libadwaita ABI) ---
 # Toolchain is build-only: everything apt-installs here is purged again below
@@ -609,9 +621,54 @@ echo 'Theme="OMNIS/default.theme"' > squashfs-root/etc/icewm/theme
 # a per-user theme file wins over /etc, so set it for new users too
 cp squashfs-root/etc/icewm/theme squashfs-root/etc/skel/.icewm/theme
 
+# Firefox: lighter defaults, OMNIS start page and chrome
+install -D -m 644 "$PROJECT_ROOT/branding/firefox/policies.json" squashfs-root/etc/firefox/policies/policies.json
+install -D -m 644 "$PROJECT_ROOT/branding/firefox/start.html" squashfs-root/usr/share/omnis/start/index.html
+# LibreOffice splash
+install -m 644 "$PROJECT_ROOT/branding/libreoffice/intro.png" squashfs-root/usr/lib/libreoffice/program/intro.png
+
+# Per-user files go to new users (skel) and to users the base image already has.
+for home in squashfs-root/etc/skel squashfs-root/home/*; do
+    [ -d "$home" ] || continue
+    owner=$(stat -c '%u:%g' "$home")
+    ff="$home/.mozilla/firefox"
+    if [ ! -f "$ff/profiles.ini" ]; then
+        mkdir -p "$ff"
+        printf '[General]\nStartWithLastProfile=1\n\n[Profile0]\nName=omnis\nIsRelative=1\nPath=omnis.default-esr\nDefault=1\n' > "$ff/profiles.ini"
+    fi
+    sed -n 's/^Path=//p' "$ff/profiles.ini" | while read -r profile; do
+        install -D -m 644 "$PROJECT_ROOT/branding/firefox/userChrome.css" "$ff/$profile/chrome/userChrome.css"
+    done
+    install -D -m 644 "$PROJECT_ROOT/branding/libreoffice/registrymodifications.xcu" \
+        "$home/.config/libreoffice/4/user/registrymodifications.xcu"
+    install -D -m 644 "$PROJECT_ROOT/branding/libreoffice/gtk3.css" "$home/.config/gtk-3.0/gtk.css"
+    ini="$home/.config/gtk-3.0/settings.ini"
+    [ -f "$ini" ] || printf '[Settings]\n' > "$ini"
+    sed -i '/^gtk-application-prefer-dark-theme/d; /^\[Settings\]/a gtk-application-prefer-dark-theme=1' "$ini"
+    chown -R "$owner" "$home/.mozilla" "$home/.config"
+done
+
+# Freefall, preinstalled. It runs as the logged-in user and starts only when asked.
+cp -r "$PROJECT_ROOT/freefall" squashfs-root/opt/freefall
+chown -R root:root squashfs-root/opt/freefall
+chmod -R go-w squashfs-root/opt/freefall
+chmod 4755 squashfs-root/opt/freefall/chrome-sandbox  # Chromium's sandbox needs this
+ln -s /opt/freefall/freefall squashfs-root/usr/local/bin/freefall
+missing=$(chroot squashfs-root ldd /opt/freefall/freefall | grep 'not found' || true)
+if [ -n "$missing" ]; then
+    echo -e "${RED}Freefall is missing libraries:${NC}\n$missing"
+    exit 1
+fi
+install -D -m 644 "$PROJECT_ROOT/freefall.png" squashfs-root/usr/share/pixmaps/freefall.png
+mkdir -p squashfs-root/usr/share/applications
+printf '[Desktop Entry]\nType=Application\nName=Freefall\nComment=Control your desktop by voice or text\nExec=freefall\nIcon=freefall\nTerminal=false\nCategories=Utility;\n' \
+    > squashfs-root/usr/share/applications/freefall.desktop
+
 # antiX draws its own wallpaper and conky panel on top of ours. Turn them off
 # in its session settings, and apply ours after its session has started.
 install -m 755 "$PROJECT_ROOT/desktop/session/omnis-wallpaper" squashfs-root/usr/local/bin/omnis-wallpaper
+install -m 755 "$PROJECT_ROOT/desktop/session/omnis-wake" squashfs-root/usr/local/bin/omnis-wake
+install -D -m 644 -t squashfs-root/usr/share/omnis/wake "$PROJECT_ROOT"/desktop/wake/*
 wall=/usr/share/backgrounds/omnis/omnis-blossom.png
 for dir in squashfs-root/etc/desktop-session squashfs-root/etc/skel/.desktop-session \
            squashfs-root/home/*/.desktop-session \
@@ -636,6 +693,8 @@ for dir in squashfs-root/etc/desktop-session squashfs-root/etc/skel/.desktop-ses
     fi
     # before any "exit" line, so it always runs
     sed -i '1a /usr/local/bin/omnis-wallpaper \&' "$dir/startup"
+    # one session-wide copy: the listener exits if another is already running
+    sed -i '1a /usr/local/bin/omnis-wake \&' "$dir/startup"
 done
 
 echo -e "${GREEN}✓ Theme & configs applied${NC}"

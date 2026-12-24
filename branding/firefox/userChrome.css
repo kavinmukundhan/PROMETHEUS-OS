@@ -1,0 +1,17 @@
+/* OMNIS: obsidian and crimson */
+:root {
+  --toolbar-bgcolor: #141414 !important;
+  --toolbar-color: #e8e8e8 !important;
+  --lwt-accent-color: #0d0d0d !important;
+  --lwt-text-color: #e8e8e8 !important;
+  --tab-selected-bgcolor: #2a0a0a !important;
+  --toolbar-field-background-color: #0d0d0d !important;
+  --toolbar-field-color: #e8e8e8 !important;
+  --toolbar-field-focus-border-color: #ff2400 !important;
+}
+#navigator-toolbox { background: #0d0d0d !important; border-bottom: 1px solid #8b0000 !important; }
+#nav-bar, #PersonalToolbar { background: #141414 !important; color: #e8e8e8 !important; }
+.tab-background[selected] { background: #2a0a0a !important; outline: 1px solid #8b0000 !important; }
+.tabbrowser-tab { color: #e8e8e8 !important; }
+#urlbar-background { background: #0d0d0d !important; border-color: #4a0000 !important; }
+#urlbar-input { color: #e8e8e8 !important; }

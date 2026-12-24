@@ -1,0 +1,35 @@
+#!/bin/bash
+# Waits for "Hey OMNIS" with PocketSphinx, then asks Freefall to listen.
+# Audio is matched on this computer and never saved. "omnis-wake toggle" turns
+# it off or back on.
+off="$HOME/.config/omnis/no-wake"
+running() { pkill "$@" -u "$(id -u)" -f 'pocketsphinx_continuous.*omnis\.dict'; }
+
+if [ "${1:-}" = toggle ]; then
+    if [ -e "$off" ]; then
+        rm -f "$off"
+        setsid -f "$0"
+        state=on
+    else
+        mkdir -p "${off%/*}"
+        touch "$off"
+        running
+        state=off
+    fi
+    command -v notify-send >/dev/null && notify-send "Hey OMNIS is $state"
+    exit 0
+fi
+
+[ -e "$off" ] && exit 0
+running -0 2>/dev/null && exit 0
+data=/usr/share/omnis/wake
+pocketsphinx_continuous -inmic yes -dict "$data/omnis.dict" -kws "$data/kws.txt" \
+    -logfn /dev/null 2>/dev/null |
+    while read -r heard; do
+        case "$heard" in
+            *"hey omnis"*)
+                setsid -f freefall --listen >/dev/null 2>&1
+                sleep 5
+                ;;
+        esac
+    done

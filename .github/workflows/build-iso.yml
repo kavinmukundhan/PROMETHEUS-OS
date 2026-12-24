@@ -38,6 +38,27 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y \
             xorriso squashfs-tools wget curl rsync
 
+      # Freefall is built here from a pinned commit and copied into the image.
+      - name: Fetch Freefall
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kavinmukundhan/OMNIS-freefall
+          ref: cfea03e32d194b06b7531726b0b4ae24be8e9ef4
+          path: freefall-src
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Build Freefall
+        timeout-minutes: 15
+        working-directory: freefall-src
+        run: |
+          node scripts/check-lockfile.js
+          npm ci --ignore-scripts
+          npx electron-builder --linux dir --x64 --publish never
+
       - name: Download antiX ISO
         run: |
           mkdir -p assets
@@ -53,6 +74,8 @@ jobs:
           cp -r desktop build-assets/
           cp -r config build-assets/
           cp scripts/build-iso.sh build-assets/
+          cp -r freefall-src/dist/linux-unpacked build-assets/freefall
+          cp freefall-src/assets/icon.png build-assets/freefall.png
           chmod +x build-assets/build-iso.sh
           # Download antiX key from working mirror for chroot fallback
           wget -qO build-assets/antix-archive-keyring.gpg https://la.mxrepo.com/antix/key.gpg || wget -qO build-assets/antix-archive-keyring.gpg https://iso.mxrepo.com/antix/key.gpg || echo "Key download failed, will proceed without"

@@ -1,0 +1,6 @@
+/* OMNIS accent for GTK3 apps, LibreOffice included */
+@define-color theme_selected_bg_color #8b0000;
+selection, *:selected { background-color: #8b0000; color: #ffffff; }
+menubar, toolbar, headerbar { background: #141414; color: #e8e8e8; }
+progressbar progress, scale highlight { background: #8b0000; }
+entry:focus { border-color: #ff2400; }

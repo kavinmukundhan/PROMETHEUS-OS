@@ -11,6 +11,9 @@
 prog "Terminal" "utilities-terminal" alacritty
 prog "File Manager" "system-file-manager" pcmanfm-qt
 prog "Web Browser" "web-browser" firefox-esr
+prog "NetSurf (light)" "web-browser" netsurf-gtk
+prog "Freefall" "freefall" freefall
+prog "Hey OMNIS on or off" "audio-input-microphone" omnis-wake toggle
 prog "Text Editor" "text-editor" featherpad
 prog "Dashboard" "applications-accessories" omnis-dash
 separator

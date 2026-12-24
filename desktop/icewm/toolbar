@@ -2,4 +2,5 @@
 prog "Terminal" utilities-terminal alacritty
 prog "Files" system-file-manager pcmanfm-qt
 prog "Firefox" firefox-esr firefox-esr
+prog "Freefall" freefall freefall
 prog "Text Editor" featherpad featherpad

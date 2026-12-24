@@ -1,0 +1,15 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "OverrideFirstRunPage": "",
+    "Homepage": { "URL": "file:///usr/share/omnis/start/index.html", "StartPage": "homepage" },
+    "Preferences": {
+      "dom.ipc.processCount": { "Value": 2, "Status": "default" },
+      "browser.tabs.unloadOnLowMemory": { "Value": true, "Status": "default" },
+      "browser.sessionstore.restore_on_demand": { "Value": true, "Status": "default" },
+      "toolkit.legacyUserProfileCustomizations.stylesheets": { "Value": true, "Status": "default" }
+    }
+  }
+}
