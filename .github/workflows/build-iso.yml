@@ -74,8 +74,8 @@ jobs:
           cp -r desktop build-assets/
           cp -r config build-assets/
           cp scripts/build-iso.sh build-assets/
-          cp -r freefall-src/dist/linux-unpacked build-assets/freefall
-          cp freefall-src/assets/icon.png build-assets/freefall.png
+          cp -r freefall-src/dist/linux-unpacked freefall
+          cp freefall-src/assets/icon.png freefall.png
           chmod +x build-assets/build-iso.sh
           # Download antiX key from working mirror for chroot fallback
           wget -qO build-assets/antix-archive-keyring.gpg https://la.mxrepo.com/antix/key.gpg || wget -qO build-assets/antix-archive-keyring.gpg https://iso.mxrepo.com/antix/key.gpg || echo "Key download failed, will proceed without"
