@@ -43,7 +43,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: kavinmukundhan/OMNIS-freefall
-          ref: cfea03e32d194b06b7531726b0b4ae24be8e9ef4
+          ref: 9017417c1a727ae7c7bbb0b79f0d728630611b1e
           path: freefall-src
           persist-credentials: false
 
