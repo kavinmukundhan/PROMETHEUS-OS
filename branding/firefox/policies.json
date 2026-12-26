@@ -4,12 +4,60 @@
     "DisableFirefoxStudies": true,
     "DisablePocket": true,
     "OverrideFirstRunPage": "",
-    "Homepage": { "URL": "file:///usr/share/omnis/start/index.html", "StartPage": "homepage" },
+    "Homepage": {
+      "URL": "file:///usr/share/omnis/start/index.html",
+      "StartPage": "homepage"
+    },
     "Preferences": {
-      "dom.ipc.processCount": { "Value": 2, "Status": "default" },
-      "browser.tabs.unloadOnLowMemory": { "Value": true, "Status": "default" },
-      "browser.sessionstore.restore_on_demand": { "Value": true, "Status": "default" },
-      "toolkit.legacyUserProfileCustomizations.stylesheets": { "Value": true, "Status": "default" }
+      "dom.ipc.processCount": {
+        "Value": 2,
+        "Status": "default"
+      },
+      "browser.tabs.unloadOnLowMemory": {
+        "Value": true,
+        "Status": "default"
+      },
+      "browser.sessionstore.restore_on_demand": {
+        "Value": true,
+        "Status": "default"
+      },
+      "toolkit.legacyUserProfileCustomizations.stylesheets": {
+        "Value": true,
+        "Status": "default"
+      },
+      "network.prefetch-next": {
+        "Value": false,
+        "Status": "default"
+      },
+      "network.dns.disablePrefetch": {
+        "Value": true,
+        "Status": "default"
+      },
+      "network.http.speculative-parallel-limit": {
+        "Value": 0,
+        "Status": "default"
+      },
+      "toolkit.cosmeticAnimations.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "ui.prefersReducedMotion": {
+        "Value": 1,
+        "Status": "default"
+      }
+    },
+    "DisableFirefoxAccounts": true,
+    "NetworkPrediction": false,
+    "DisplayBookmarksToolbar": "never",
+    "NewTabPage": true,
+    "FirefoxHome": {
+      "Search": true,
+      "TopSites": false,
+      "SponsoredTopSites": false,
+      "Highlights": false,
+      "Pocket": false,
+      "SponsoredPocket": false,
+      "Snippets": false
     }
   }
 }

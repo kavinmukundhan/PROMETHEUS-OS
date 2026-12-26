@@ -15,3 +15,7 @@
 .tabbrowser-tab { color: #e8e8e8 !important; }
 #urlbar-background { background: #0d0d0d !important; border-color: #4a0000 !important; }
 #urlbar-input { color: #e8e8e8 !important; }
+
+/* Fewer buttons: the menu still reaches all of these */
+#firefox-view-button, #alltabs-button, #fxa-toolbar-menu-button,
+#save-to-pocket-button { display: none !important; }
